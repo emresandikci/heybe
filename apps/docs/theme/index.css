@@ -59,3 +59,14 @@
   border: 1px solid var(--rp-c-divider-light);
   border-radius: var(--rp-radius-large);
 }
+
+/* Rspress home defaults to a purple gradient; Heybe has no purple token. */
+:root,
+.dark {
+  --rp-home-hero-secondary-color: var(--rp-c-brand);
+  --rp-home-hero-title-bg: linear-gradient(
+    var(--rp-c-brand),
+    var(--rp-c-brand)
+  );
+  --rp-home-background-bg: transparent;
+}
