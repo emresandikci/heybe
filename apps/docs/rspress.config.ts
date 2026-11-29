@@ -27,7 +27,7 @@ export default defineConfig({
         {
           text: "Guide",
           items: [
-            { text: "Introduction", link: "/" },
+            { text: "Introduction", link: "/introduction" },
             { text: "Getting started", link: "/getting-started" },
             { text: "Docker", link: "/docker" },
             { text: "Deploying", link: "/deploying" },

@@ -45,3 +45,17 @@
     transition-duration: 0ms !important;
   }
 }
+
+.hb-demo {
+  max-width: 1152px;
+  margin: 0 auto 48px;
+  padding: 0 24px;
+}
+
+.hb-demo video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--rp-c-divider-light);
+  border-radius: var(--rp-radius-large);
+}
