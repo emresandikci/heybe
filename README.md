@@ -2,17 +2,16 @@
 
 # Heybe
 
-Heybe is an open source backend in a single binary: database, auth, file storage, realtime and an admin dashboard. It implements the [PocketBase](https://pocketbase.io) HTTP API in TypeScript on [Bun](https://bun.sh), so you can extend it, read its source and debug it without leaving the JavaScript ecosystem.
+Heybe is an open source backend in a single binary: database, auth, file storage, realtime and an admin dashboard. It is written in TypeScript and runs on [Bun](https://bun.sh), so you can extend it, read its source and debug it without leaving the JavaScript ecosystem.
 
-- Compatible with the PocketBase v0.41.1 HTTP API. Existing PocketBase apps can switch by changing the URL.
 - Hooks, routes, cron jobs and migrations in plain TypeScript or JavaScript. No build step, no decorators.
 - One typed query syntax for the server and the browser, with types generated from your collections.
 - A typed client, `@heybejs/client`, for auth, records, files, realtime and queries.
-- `heybe import` moves an existing `pb_data` directory over.
-
-Throughput is close to PocketBase and tail latency is lower in our [benchmarks](docs/benchmarks/phase-9.md).
+- Coming from PocketBase? `heybe import` moves your data over, see [Migrating from PocketBase](#migrating-from-pocketbase).
 
 Documentation: https://emresandikci.github.io/heybe/
+
+![Heybe demo: starting the server, creating a collection, writing a hook and querying records](docs/assets/demo.gif)
 
 ## Quick start
 
