@@ -2,12 +2,53 @@
 
 ## Install
 
-Download the archive for your platform from [GitHub Releases](https://github.com/emresandikci/heybe/releases) and unzip it. Each release has a `checksums.txt` with the SHA-256 of every archive.
+Pick the way that fits your setup. Every option gives you the same `heybe` command.
+
+### Install script (macOS and Linux)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/emresandikci/heybe/main/scripts/install.sh | sh
+```
+
+The script downloads the archive for your system from GitHub Releases, checks it against `checksums.txt` and puts the binary in `~/.heybe/bin`. Set `HEYBE_INSTALL_DIR` to install somewhere else and `HEYBE_VERSION` to pick a version:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/emresandikci/heybe/main/scripts/install.sh | HEYBE_VERSION=1.2.0 sh
+```
+
+### Bun
+
+With [Bun](https://bun.sh) 1.4.4 or newer, run it without installing:
+
+```bash
+bunx @heybejs/core serve
+```
+
+Or install the `heybe` command globally:
+
+```bash
+bun add -g @heybejs/core
+heybe serve
+```
+
+The npm package contains the same server and dashboard as the binary, so this is a good fit when you already use Bun.
+
+### Release archive
+
+Download the archive for your platform from [GitHub Releases](https://github.com/emresandikci/heybe/releases), unzip it and run `./heybe`. Each release has a `checksums.txt` with the SHA-256 of every archive. This is the only option for Windows, and the simplest one for a server: a single file with no runtime to install.
+
+### Docker
+
+```bash
+docker run -d -p 8090:8090 -v hb_data:/heybe/hb_data ghcr.io/emresandikci/heybe
+```
+
+See [Docker](/docker) for the paths to mount.
 
 ## Start the server
 
 ```bash
-./heybe serve
+heybe serve
 ```
 
 On the first start Heybe prints a link to create the first superuser. After that:
@@ -15,12 +56,29 @@ On the first start Heybe prints a link to create the first superuser. After that
 - Dashboard: http://127.0.0.1:8090/_/
 - REST API: http://127.0.0.1:8090/api/
 
-Data goes to `./hb_data` next to where you run the command.
+## Where your project lives
+
+Heybe works in the directory you run it from, however you installed it. Run `heybe serve` inside `~/projects/blog` and you get:
+
+```
+~/projects/blog/
+  hb_data/         database, uploaded files and logs, created on the first start
+  hb_migrations/   your migrations, read on start
+  hb_hooks/        your hooks and routes, read on start
+```
+
+`bunx` and `bun add -g` keep the package itself in Bun's cache or global directory, but your data never goes there. Use `--dir` to put the data somewhere else; `hb_migrations` and `hb_hooks` are then looked up next to that directory. `--migrationsDir` and `--hooksDir` point to other directories:
+
+```bash
+heybe serve --dir /var/lib/blog/hb_data
+```
+
+Keep `hb_migrations` and `hb_hooks` in git with the rest of your app, and leave `hb_data` out of it.
 
 ## Create a superuser from the command line
 
 ```bash
-./heybe superuser upsert admin@example.com 'a-long-password'
+heybe superuser upsert admin@example.com 'a-long-password'
 ```
 
 `superuser` also has `create`, `update`, `delete`, `otp` and `ips`.
@@ -44,7 +102,7 @@ const page = await heybe.records("posts").findMany({ perPage: 20 });
 
 ## Commands and flags
 
-Run `./heybe --help` for the full list. The commands are `serve`, `superuser`, `migrate`, `import` and `typegen`.
+Run `heybe --help` for the full list. The commands are `serve`, `superuser`, `migrate`, `import` and `typegen`.
 
 Global flags work on every command:
 

@@ -15,10 +15,18 @@ Documentation: https://emresandikci.github.io/heybe/
 
 ## Quick start
 
-Download the archive for your platform from [GitHub Releases](https://github.com/emresandikci/heybe/releases), unzip it and start the server:
+Install with the script (macOS and Linux), with Bun, or from [GitHub Releases](https://github.com/emresandikci/heybe/releases):
 
 ```bash
-./heybe serve
+curl -fsSL https://raw.githubusercontent.com/emresandikci/heybe/main/scripts/install.sh | sh
+# or, with Bun
+bunx @heybejs/core serve
+```
+
+Then start the server in your project directory:
+
+```bash
+heybe serve
 ```
 
 On the first start Heybe prints a link to create the first superuser. Then open:
@@ -26,12 +34,12 @@ On the first start Heybe prints a link to create the first superuser. Then open:
 - Dashboard: http://127.0.0.1:8090/_/
 - REST API: http://127.0.0.1:8090/api/
 
-Each release has a `checksums.txt` with the SHA-256 of every archive.
+Heybe keeps its data in `hb_data` and reads `hb_hooks` and `hb_migrations` from the directory you run it in. See [Getting started](https://emresandikci.github.io/heybe/getting-started) for every install option and the project layout.
 
 To serve HTTPS with a Let's Encrypt certificate, pass your domain. Ports 80 and 443 must be reachable from the internet:
 
 ```bash
-./heybe serve example.com
+heybe serve example.com
 ```
 
 ## Docker
@@ -197,7 +205,7 @@ npm install @heybejs/client @heybejs/query
 bun add -d @heybejs/core   # types for hb_hooks and hb_migrations in your editor
 ```
 
-The binary loads `@heybejs/core` from itself, so the installed copy is only for your editor.
+`@heybejs/core` also ships the `heybe` command (`bunx @heybejs/core serve`). The release binary has its own copy built in, so a dev dependency there only serves your editor.
 
 ## AI assistants
 
