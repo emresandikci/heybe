@@ -42,6 +42,10 @@ To serve HTTPS with a Let's Encrypt certificate, pass your domain. Ports 80 and 
 heybe serve example.com
 ```
 
+## Examples
+
+[`examples/blog`](examples/blog) is a blog with an author panel and a public reader side, built on Heybe with migrations, API rules, a hook, auth, file uploads and realtime comments.
+
 ## Docker
 
 ```bash

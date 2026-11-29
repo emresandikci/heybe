@@ -128,3 +128,4 @@ The hooks and migrations directories default to siblings of the data directory.
 
 - Run it in a container: [Docker](/docker)
 - Put it on a server: [Deploying](/deploying)
+- See a full app: the [blog example](https://github.com/emresandikci/heybe/tree/main/examples/blog)

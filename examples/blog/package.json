@@ -1,0 +1,37 @@
+{
+  "name": "@heybejs/example-blog",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "server": "heybe serve --dev --dir hb_data",
+    "typegen": "heybe typegen --dir hb_data",
+    "dev": "trap 'kill 0' EXIT; pnpm run server & vite & wait",
+    "build": "tsc -b && vite build",
+    "type-check": "tsc -b"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.0",
+    "@heybejs/client": "workspace:*",
+    "@heybejs/query": "workspace:*",
+    "@heybejs/ui": "workspace:*",
+    "@tanstack/react-form": "^1.33.5",
+    "@tanstack/react-query": "^5.107.0",
+    "@tanstack/react-router": "^1.170.0",
+    "lucide-react": "^1.74.0",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0"
+  },
+  "devDependencies": {
+    "@heybejs/core": "workspace:*",
+    "@tailwindcss/vite": "^4.3.0",
+    "@tanstack/router-plugin": "^1.168.43",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "tailwindcss": "^4.3.0",
+    "typescript": "catalog:",
+    "vite": "^8.3.0"
+  }
+}

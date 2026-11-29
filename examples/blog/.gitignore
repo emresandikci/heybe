@@ -1,0 +1,4 @@
+hb_data/
+dist/
+tsconfig.tsbuildinfo
+.tanstack/
