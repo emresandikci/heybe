@@ -203,6 +203,8 @@ jobs:
         shell: bash
         run: |
           binary=${{ matrix.binary || 'heybe' }}
+          # Releases are tags only, so package.json in git still holds the previous version
+          npm pkg set version=${{ needs.release.outputs.version }}
           bun scripts/build-binary.ts --target ${{ matrix.target }} --outfile dist/$binary
           bun scripts/smoke-binary.ts --binary dist/$binary
 
