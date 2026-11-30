@@ -14,7 +14,7 @@ A blog with an author panel and a public reader side. The backend is Heybe, the 
 | Realtime comments                  | `src/routes/posts/$slug.tsx`            | [Realtime](https://emresandikci.github.io/heybe/realtime)                                                                                                   |
 | Generated types                    | `hb-env.d.ts` (`pnpm typegen`)          | [Client](https://emresandikci.github.io/heybe/client)                                                                                                       |
 
-Authors manage posts, categories, comments and their profile under `/dashboard`. Readers browse published posts and comment when signed in.
+Authors manage posts, categories, comments and their profile under `/dashboard`. Readers browse published posts and comment when signed in. When a post goes back to draft, its comments are hidden from everyone but the author, and an open post page shows that the post is no longer published.
 
 ## Run it
 

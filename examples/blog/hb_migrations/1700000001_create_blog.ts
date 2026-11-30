@@ -81,10 +81,13 @@ export default migrate(
       newCollection({
         name: "comments",
         type: "base",
-        listRule: 'status = "visible" || post.author = @request.auth.id',
-        viewRule: 'status = "visible" || post.author = @request.auth.id',
+        // Comments of a draft post stay hidden, except from the post author.
+        listRule:
+          '(status = "visible" && post.status = "published") || post.author = @request.auth.id',
+        viewRule:
+          '(status = "visible" && post.status = "published") || post.author = @request.auth.id',
         createRule:
-          '@request.auth.id != "" && author = @request.auth.id && (@request.body.status:isset = false || @request.body.status = "visible")',
+          '@request.auth.id != "" && author = @request.auth.id && post.status = "published" && (@request.body.status:isset = false || @request.body.status = "visible")',
         // Moderation only: the post author may change status, nothing else.
         updateRule:
           "post.author = @request.auth.id && @request.body.body:isset = false && @request.body.author:isset = false && @request.body.post:isset = false",

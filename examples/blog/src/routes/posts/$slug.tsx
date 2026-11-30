@@ -27,6 +27,27 @@ function PostPage() {
       }),
     retry: false,
   });
+  const queryClient = useQueryClient();
+  const postId = post.data?.id;
+  const [unpublished, setUnpublished] = useState(false);
+
+  // A reader who loses access (the post went back to draft or was deleted) gets a delete event.
+  useEffect(() => {
+    if (!postId) return;
+    const unsubscribe = heybe.records("posts").subscribe(
+      postId,
+      ({ action, record }) => {
+        setUnpublished(action === "delete");
+        if (action !== "delete")
+          queryClient.setQueryData(["posts", "slug", slug], record);
+      },
+      { expand: { author: true, category: true } },
+    );
+    return () => {
+      unsubscribe.then((off) => off());
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [postId]);
 
   if (post.isPending)
     return (
@@ -52,6 +73,20 @@ function PostPage() {
       </SiteLayout>
     );
   }
+
+  if (unpublished)
+    return (
+      <SiteLayout>
+        <EmptyState
+          title="This post is no longer published"
+          icon={<FileQuestion size={16} />}
+        >
+          <Link to="/" className="text-accent-text underline">
+            Back to all posts
+          </Link>
+        </EmptyState>
+      </SiteLayout>
+    );
 
   const p = post.data;
   return (
