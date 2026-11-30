@@ -737,7 +737,8 @@ describe("health", () => {
     }
   }
 
-  test("a guest gets empty data", async () => {
+  test("a guest gets empty data once a superuser exists", async () => {
+    await superToken();
     expect(await health(null, { "X-Forwarded-For": "5.5.5.5" })).toEqual({
       message: "API is healthy.",
       code: 200,

@@ -167,12 +167,13 @@ test("a 401 from a direct record save signs out and redirects to /login", async 
 
 test("a 401 for the installer token does not sign out or leave the installer", async () => {
   const installerToken = fakeToken({ id: "installer" });
-  const server = fakeServer().on(
-    "POST",
-    "/api/collections/_superusers/records",
-    unauthorized,
-    401,
-  );
+  const server = fakeServer()
+    .on("GET", "/api/health", {
+      code: 200,
+      message: "",
+      data: { needsSetup: true },
+    })
+    .on("POST", "/api/collections/_superusers/records", unauthorized, 401);
   const { router, user } = renderApp({
     path: `/hbinstall/${installerToken}`,
     server,

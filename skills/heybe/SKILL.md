@@ -24,7 +24,7 @@ heybe typegen               # write hb-env.d.ts (--out sets another path)
 heybe superuser upsert admin@example.com 'a-long-password'
 ```
 
-`--dir`, `--hooksDir` and `--migrationsDir` move the three directories. `heybe serve --dev` prints logs and SQL and rewrites `hb-env.d.ts` when collections change. Commands: `serve`, `superuser`, `migrate`, `import`, `typegen`.
+`--dir`, `--hooksDir` and `--migrationsDir` move the three directories. `heybe serve --dev` prints logs and SQL and rewrites `hb-env.d.ts` when collections change. Commands: `serve`, `superuser`, `migrate`, `import`, `typegen`. With no superuser, `/_/` redirects to `/hbinstall`, which asks for the setup link printed at start (or the token); `/api/health` returns `data.needsSetup: true` until one exists.
 
 Docs: https://emresandikci.github.io/heybe/getting-started
 

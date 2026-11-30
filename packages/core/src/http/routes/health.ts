@@ -1,11 +1,12 @@
 import type { Router } from "../router";
+import { needsInstaller } from "./installer";
 
 const PROXY_HEADERS = ["CF-Connecting-IP", "Fly-Client-IP", "X-Forwarded-For"];
 
 // PB apis/health.go
 export function registerHealthRoutes(router: Router): void {
   router.route("GET", "/api/health", (e) => {
-    let data = {};
+    let data: Record<string, unknown> = {};
     if (e.hasSuperuserAuth()) {
       const headers = [
         ...e.app.settings.current().trustedProxy.headers,
@@ -18,6 +19,7 @@ export function registerHealthRoutes(router: Router): void {
           headers.find((h) => (e.req.headers.get(h) ?? "") !== "") ?? "",
       };
     }
+    if (needsInstaller(e.app)) data.needsSetup = true;
     return e.json(200, { message: "API is healthy.", code: 200, data });
   });
 }

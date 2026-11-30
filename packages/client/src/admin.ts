@@ -86,6 +86,7 @@ export interface HealthService {
     code: number;
     message: string;
     data: {
+      needsSetup?: boolean;
       canBackup?: boolean;
       realIP?: string;
       possibleProxyHeader?: string;

@@ -3,6 +3,8 @@ import { type App } from "../../app";
 import { testApp } from "../../test-app";
 import { authFromToken } from "../../auth/tokens";
 import { INSTALLER_EMAIL } from "../../util";
+import { createRouter } from "../server";
+import { createEvent } from "../router";
 import { runInstaller } from "./installer";
 
 let app: App;
@@ -67,5 +69,34 @@ describe("installer", () => {
       .query<{ email: string }>("SELECT email FROM _superusers")
       .map((r) => r.email);
     expect(emails).toEqual(["a@example.com"]);
+  });
+
+  test("the installer token stops working once a real superuser exists", async () => {
+    const lines = await install();
+    const token = lines
+      .find((l) => l.startsWith("http"))!
+      .split("/")
+      .pop()!;
+    expect(authFromToken(app, token)).not.toBeNull();
+    await app
+      .records("_superusers")
+      .create({ email: "a@example.com", password: "1234567890" });
+    expect(authFromToken(app, token)).toBeNull();
+  });
+
+  test("health reports needsSetup only while no real superuser exists", async () => {
+    const health = async () => {
+      const req = new Request("http://x/api/health");
+      const found = createRouter().build().match("GET", "/api/health")!;
+      const e = createEvent(app, req, found.params, "1.2.3.4", found.pattern);
+      return (await (await found.run(e)).json()).data;
+    };
+    expect(await health()).toEqual({ needsSetup: true });
+    await install();
+    expect(await health()).toEqual({ needsSetup: true });
+    await app
+      .records("_superusers")
+      .create({ email: "a@example.com", password: "1234567890" });
+    expect(await health()).toEqual({});
   });
 });
