@@ -26,6 +26,8 @@ heybe superuser upsert admin@example.com 'a-long-password'
 
 `--dir`, `--hooksDir` and `--migrationsDir` move the three directories. `heybe serve --dev` prints logs and SQL and rewrites `hb-env.d.ts` when collections change. Commands: `serve`, `superuser`, `migrate`, `import`, `typegen`.
 
+To run Heybe on a Linux server, run `scripts/install.sh --server` as root (`curl ... | sudo sh -s -- --server`). It installs into `/opt/heybe`, creates the first superuser and a systemd service, and rerunning it updates the binary. See https://emresandikci.github.io/heybe/deploying#one-command-setup
+
 Docs: https://emresandikci.github.io/heybe/getting-started
 
 ## Hooks and routes
