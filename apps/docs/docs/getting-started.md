@@ -18,6 +18,8 @@ The script downloads the archive for your system from GitHub Releases, checks it
 curl -fsSL https://raw.githubusercontent.com/emresandikci/heybe/main/scripts/install.sh | HEYBE_VERSION=1.2.0 sh
 ```
 
+On a Linux server, add `--server` to set up a production service (user, first superuser, systemd unit, HTTPS) in one go. See [One command setup](/deploying#one-command-setup).
+
 ### Bun
 
 With [Bun](https://bun.sh) 1.4.4 or newer, run it without installing:
