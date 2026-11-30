@@ -3,6 +3,7 @@ import { type App } from "../app";
 import { testApp } from "../test-app";
 import { signJwt, verifyJwt } from "./jwt";
 import { authFromToken, newAuthToken, newFileToken } from "./tokens";
+import { createSession, deleteExpiredSessions } from "./sessions";
 import { internalRecords } from "../records/internal";
 
 const start = new Date("2026-01-01T00:00:00.000Z");
@@ -146,5 +147,28 @@ describe("file tokens", () => {
     const { file, auth } = await tokens();
     expect(authFromToken(app, file)).toBeNull();
     expect(authFromToken(app, auth, "file")).toBeNull();
+  });
+});
+
+describe("sessions", () => {
+  test("a sid that is not a session of the record is rejected", async () => {
+    const su = await superuser();
+    const c = app.collections.find("_superusers")!;
+    const token = newAuthToken(app, c, su, { sid: "nosuchsession" });
+    expect(authFromToken(app, token)).toBeNull();
+  });
+
+  test("cleanup removes sessions unused for longer than the token lasts", async () => {
+    const su = await superuser();
+    const c = app.collections.find("_superusers")!;
+    await createSession(app, c, su.id as string, "oldsession00001", "", "");
+    clock = new Date(start.getTime() + 2 * DAY);
+    await createSession(app, c, su.id as string, "newsession00001", "", "");
+    await deleteExpiredSessions(app);
+    expect(
+      app.db
+        .query<{ id: string }>("SELECT id FROM _hbSessions")
+        .map((r) => r.id),
+    ).toEqual(["newsession00001"]);
   });
 });

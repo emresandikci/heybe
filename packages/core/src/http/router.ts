@@ -19,6 +19,8 @@ export interface AuthState {
   record: Record<string, unknown>;
   collection: Collection;
   isSuperuser: boolean;
+  // the session the token belongs to; absent for tokens issued without one
+  sessionId?: string;
 }
 
 type Values = Record<string, unknown>;

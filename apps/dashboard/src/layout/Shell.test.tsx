@@ -37,13 +37,18 @@ test("user menu switches the theme", async () => {
 });
 
 test("user menu signs out", async () => {
-  const { user, client, router } = renderApp({ path: "/collections" });
+  const { user, client, router, server } = renderApp({ path: "/collections" });
   await user.click(
     await screen.findByRole("button", { name: "admin@example.com" }),
   );
   await user.click(screen.getByRole("menuitem", { name: "Sign out" }));
   await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
   expect(client.authStore.token).toBe("");
+  await waitFor(() =>
+    expect(
+      server.find("POST", "/api/collections/_superusers/logout"),
+    ).toHaveLength(1),
+  );
 });
 
 test("user menu marks the active theme", async () => {

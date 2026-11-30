@@ -9,6 +9,7 @@ import { createRouter } from "../http/server";
 import { internalRecords } from "../records/internal";
 import { fakeClock } from "../test-clock";
 import { AUTH_KEY, IP_KEY } from "./broadcast";
+import { createSession, deleteSessions } from "../auth/sessions";
 import { Client } from "./broker";
 
 let app: App;
@@ -383,6 +384,35 @@ describe("client auth state", () => {
     await app.records("users").delete(user.id as string);
     expect(authOf(client)).toBeUndefined();
     expect(app.realtime.clientById(client.id)).toBe(client);
+  });
+
+  test("a revoked session unsets only the clients that used it", async () => {
+    await createSession(
+      app,
+      users(),
+      user.id as string,
+      "session00000001",
+      "",
+      "",
+    );
+    await createSession(
+      app,
+      users(),
+      user.id as string,
+      "session00000002",
+      "",
+      "",
+    );
+    const other = new Client();
+    app.realtime.register(other);
+    for (const [c, sessionId] of [
+      [client, "session00000001"],
+      [other, "session00000002"],
+    ] as const)
+      c.set(AUTH_KEY, { ...authOf(client)!, sessionId } satisfies AuthState);
+    await deleteSessions(app, "id = ?", ["session00000001"]);
+    expect(authOf(client)).toBeUndefined();
+    expect(authOf(other)).toBeDefined();
   });
 
   test("a changed collection token secret unsets it", async () => {

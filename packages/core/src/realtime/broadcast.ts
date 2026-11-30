@@ -299,6 +299,18 @@ export function registerRealtimeHooks(app: App): void {
     return e.next();
   }, late);
 
+  // a revoked session ends the realtime auth of the clients that used its token
+  h.onModelAfterDeleteSuccess.bind((e) => {
+    const r = e.model;
+    if (r instanceof RecordModel && r.collection.name === "_hbSessions")
+      eachAuthClient(
+        e.app,
+        (auth) => auth.sessionId === r.id,
+        (client) => client.unset(AUTH_KEY),
+      );
+    return e.next();
+  }, late);
+
   h.onModelAfterDeleteSuccess.bind((e) => {
     const r = e.model;
     if (r instanceof RecordModel && r.collection.type === "auth")

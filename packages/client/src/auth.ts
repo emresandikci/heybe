@@ -31,6 +31,18 @@ export interface AuthMethods {
   otp: { enabled: boolean; duration: number };
 }
 
+export interface Session {
+  id: string;
+  collectionId: string;
+  recordId: string;
+  userAgent: string;
+  ip: string;
+  created: string;
+  lastUsed: string;
+  // true for the session of the token that made the request
+  current: boolean;
+}
+
 export interface AuthOptions extends RequestOptions {
   mfaId?: string;
   expand?: Expand<unknown>;
@@ -60,6 +72,12 @@ export interface AuthClient<T> {
   ): Promise<AuthResponse<T>>;
   withOAuth2(config: OAuth2Config<T>): Promise<AuthResponse<T>>;
   refresh(opts?: AuthOptions): Promise<AuthResponse<T>>;
+  // Ends the current session on the server, then clears the auth store even when that request fails.
+  logout(opts?: RequestOptions): Promise<void>;
+  // Ends every session of the signed-in record (a superuser can pass another recordId).
+  logoutAll(opts?: RequestOptions & { recordId?: string }): Promise<void>;
+  sessions(opts?: RequestOptions & { recordId?: string }): Promise<Session[]>;
+  revokeSession(id: string, opts?: RequestOptions): Promise<void>;
   impersonate(
     recordId: string,
     duration: number,
@@ -198,6 +216,40 @@ export function createAuth<T>(
       ),
     refresh(opts) {
       return authenticate("/auth-refresh", undefined, opts);
+    },
+    async logout(opts) {
+      const token = store.token;
+      try {
+        if (token)
+          await post("/logout", undefined, {
+            ...opts,
+            headers: hasAuthorization(opts?.headers)
+              ? opts?.headers
+              : { ...opts?.headers, Authorization: token },
+          });
+      } finally {
+        store.clear();
+      }
+    },
+    async logoutAll({ recordId, ...opts } = {}) {
+      await client.send(base + "/logout-all", {
+        ...opts,
+        method: "POST",
+        query: recordId ? { recordId } : undefined,
+      });
+      if (!recordId || recordId === store.record?.id) store.clear();
+    },
+    sessions({ recordId, ...opts } = {}) {
+      return client.send(base + "/sessions", {
+        ...opts,
+        query: recordId ? { recordId } : undefined,
+      });
+    },
+    async revokeSession(id, opts) {
+      await client.send(`${base}/sessions/${encodeURIComponent(id)}`, {
+        ...opts,
+        method: "DELETE",
+      });
     },
     async impersonate(recordId, duration, opts) {
       const fork = deps.fork();

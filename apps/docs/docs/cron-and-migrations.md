@@ -34,12 +34,13 @@ Five fields: minute, hour, day of month, month, day of week. Each field accepts 
 
 ### Built-in jobs
 
-| Id                    | Schedule                  | Does                                                      |
-| --------------------- | ------------------------- | --------------------------------------------------------- |
-| `__hbDBOptimize__`    | `0 0 * * *`               | Runs `PRAGMA optimize`                                    |
-| `__hbLogsCleanup__`   | `0 */6 * * *`             | Deletes logs older than the `logs.maxDays` setting        |
-| `__hb<Name>Cleanup__` | `0 * * * *`               | Deletes expired sessions of each type                     |
-| `__hbAutoBackup__`    | the backup `cron` setting | Creates an automatic backup (see [Deploying](/deploying)) |
+| Id                      | Schedule                  | Does                                                          |
+| ----------------------- | ------------------------- | ------------------------------------------------------------- |
+| `__hbDBOptimize__`      | `0 0 * * *`               | Runs `PRAGMA optimize`                                        |
+| `__hbLogsCleanup__`     | `0 */6 * * *`             | Deletes logs older than the `logs.maxDays` setting            |
+| `__hb<Name>Cleanup__`   | `0 * * * *`               | Deletes expired MFA and OTP records (`MFA`, `OTP`)            |
+| `__hbSessionsCleanup__` | `0 * * * *`               | Deletes login sessions unused for longer than the token lasts |
+| `__hbAutoBackup__`      | the backup `cron` setting | Creates an automatic backup (see [Deploying](/deploying))     |
 
 List and run jobs with `heybe.crons.list()` and `heybe.crons.run(id)`, or in the dashboard.
 

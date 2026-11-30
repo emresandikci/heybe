@@ -49,6 +49,7 @@ import {
 import {
   authSystemFields,
   bootstrapCollections,
+  sessionsScaffold,
   idField,
   scaffold,
 } from "./scaffold";
@@ -246,14 +247,17 @@ export class CollectionStore {
       db.run(
         "CREATE TABLE IF NOT EXISTS _params (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
       );
-      if (!this.find("_superusers"))
-        for (const c of bootstrapCollections()) {
-          const { old, next } = this.prepare(c);
-          this.validate(old, next);
-          this.enforceSuperusers(next);
-          this.syncTable(old, next);
-          db.run(...rowInsert(next));
-        }
+      // an older data directory, or one imported from PocketBase, only lacks `_hbSessions`
+      const missing = this.find("_superusers")
+        ? [sessionsScaffold()].filter((c) => !this.find(c.name))
+        : bootstrapCollections();
+      for (const c of missing) {
+        const { old, next } = this.prepare(c);
+        this.validate(old, next);
+        this.enforceSuperusers(next);
+        this.syncTable(old, next);
+        db.run(...rowInsert(next));
+      }
     });
   }
 

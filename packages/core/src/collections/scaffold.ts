@@ -251,6 +251,23 @@ export function usersScaffold(): Collection {
   return c;
 }
 
+// Rows are written by the server only: the owner can read them, the session routes delete them.
+export function sessionsScaffold(): Collection {
+  return systemBase(
+    "_hbSessions",
+    [
+      ref("collectionRef"),
+      ref("recordRef"),
+      field("text", "userAgent", { system: true }),
+      field("text", "ip", { system: true }),
+      field("date", "lastUsed", { system: true, min: "", max: "" }),
+    ],
+    [
+      "CREATE INDEX `idx_hbSessions_collectionRef_recordRef` ON `_hbSessions` (collectionRef, recordRef)",
+    ],
+  );
+}
+
 // The system collections of a fresh data directory, in creation order.
 export function bootstrapCollections(): Collection[] {
   return [
@@ -300,6 +317,7 @@ export function bootstrapCollections(): Collection[] {
       ],
       { deleteRule: OWNER_RULE },
     ),
+    sessionsScaffold(),
     superusersScaffold(),
     usersScaffold(),
   ];

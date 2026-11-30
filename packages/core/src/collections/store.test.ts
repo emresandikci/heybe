@@ -76,10 +76,20 @@ describe("bootstrap", () => {
       "_otps",
       "_externalAuths",
       "_authOrigins",
+      "_hbSessions",
       "_superusers",
       "users",
     ]);
     expect(store.find("users")?.id).toBe("_hb_users_auth_");
+  });
+
+  test("adds the sessions collection to a data directory that lacks it", () => {
+    db.tx(() => {
+      db.run("DROP TABLE _hbSessions");
+      db.run("DELETE FROM _collections WHERE name = '_hbSessions'");
+    });
+    const reopened = new CollectionStore(db, now);
+    expect(reopened.find("_hbSessions")?.system).toBe(true);
   });
 
   test("is idempotent", () => {

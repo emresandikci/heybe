@@ -9,6 +9,7 @@ import { runeLength } from "../../fields/shared";
 import { IP_KEY } from "../../realtime/broadcast";
 import { buildRequestInfo } from "../../records/rules";
 import { valuesOf } from "../../records/service";
+import { newId } from "../../util";
 import { ApiError } from "../errors";
 import { skipSuccessActivityLog } from "../middlewares";
 import { collectionPathRateLimit } from "../rate-limit";
@@ -94,7 +95,7 @@ async function authWithOAuth2Route(e: RequestEvent): Promise<void> {
       oe,
       c,
       oe.record!,
-      newAuthToken(oe.app, c, valuesOf(oe.record!)),
+      newAuthToken(oe.app, c, valuesOf(oe.record!), { sid: newId() }),
       body,
       "oauth2",
       "oauth2",

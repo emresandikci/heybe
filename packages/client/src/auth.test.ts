@@ -105,6 +105,33 @@ describe("auth", () => {
     expect(client.authStore.token).toBe(token);
   });
 
+  test("logout ends the session on the server and clears the store, also when the request fails", async () => {
+    const { env, client, users } = setup();
+    client.authStore.save("old", user);
+    env.respond(() => new Response(null, { status: 204 }));
+    await users.logout();
+    expect(env.requests[0]!.method).toBe("POST");
+    expect(env.requests[0]!.url).toBe(`${base}/logout`);
+    expect(env.requests[0]!.headers.get("Authorization")).toBe("old");
+    expect(client.authStore.token).toBe("");
+
+    client.authStore.save("old", user);
+    env.respond(() => Response.json({ message: "no" }, { status: 500 }));
+    await users.logout().catch(() => {});
+    expect(client.authStore.token).toBe("");
+  });
+
+  test("logoutAll clears the store only for the caller's own record", async () => {
+    const { env, client, users } = setup();
+    env.respond(() => new Response(null, { status: 204 }));
+    client.authStore.save("old", user);
+    await users.logoutAll({ recordId: "other" });
+    expect(env.requests[0]!.url).toBe(`${base}/logout-all?recordId=other`);
+    expect(client.authStore.token).toBe("old");
+    await users.logoutAll();
+    expect(client.authStore.token).toBe("");
+  });
+
   test("impersonate returns a separate client and leaves the caller's store", async () => {
     const { env, client, body } = setup();
     client.authStore.save("super", { ...user, collectionName: "_superusers" });
