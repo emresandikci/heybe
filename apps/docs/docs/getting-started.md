@@ -18,6 +18,8 @@ The script downloads the archive for your system from GitHub Releases, checks it
 curl -fsSL https://raw.githubusercontent.com/emresandikci/heybe/main/scripts/install.sh | HEYBE_VERSION=1.2.0 sh
 ```
 
+On a Linux server, add `--server` to set up a production service (user, first superuser, systemd unit, HTTPS) in one go. See [One command setup](/deploying#one-command-setup).
+
 ### Bun
 
 With [Bun](https://bun.sh) 1.4.4 or newer, run it without installing:
@@ -81,7 +83,7 @@ Keep `hb_migrations` and `hb_hooks` in git with the rest of your app, and leave 
 
 ## Create the first superuser
 
-The dashboard needs a superuser. Until one exists, `/_/` shows the sign-in page, and every `heybe serve` start prints a setup link to the terminal:
+The dashboard needs a superuser. Until one exists, every `heybe serve` start prints a setup link to the terminal:
 
 ```
 (!) Launch the URL below in the browser if it hasn't been open already to create your first superuser account:
@@ -89,6 +91,8 @@ http://127.0.0.1:8090/_/#/hbinstall/<token>
 ```
 
 Open it and enter an email and password. The link works for 30 minutes. When it has expired, restart the server for a new one.
+
+If you open `/_/` without the link, the dashboard sends you to a setup page instead of the sign-in page. It explains where to find the link (the terminal, `journalctl -u heybe` or `docker logs`) and has a field to paste it. You can paste the whole link or just the token, and it continues to the same form. The link is still required: the page alone cannot create a superuser. Once a superuser exists, the setup pages redirect to the sign-in page.
 
 You can also skip the link and create the superuser from the command line, in the directory you run Heybe from (or with the same `--dir`):
 
@@ -123,13 +127,14 @@ Run `heybe --help` for the full list. The commands are `serve`, `superuser`, `mi
 
 Global flags work on every command:
 
-| Flag                     | Meaning                                                                | Default           |
-| ------------------------ | ---------------------------------------------------------------------- | ----------------- |
-| `--dir <path>`           | Data directory                                                         | `./hb_data`       |
-| `--hooksDir <path>`      | Directory with hooks and routes                                        | `./hb_hooks`      |
-| `--migrationsDir <path>` | Directory with migrations                                              | `./hb_migrations` |
-| `--automigrate`          | Write a migration file when collections change in the dashboard or API | `true`            |
-| `--dev`                  | Print logs and SQL statements to the console, and write types          | off               |
+| Flag                     | Meaning                                                                                                                                 | Default           |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| `--dir <path>`           | Data directory                                                                                                                          | `./hb_data`       |
+| `--hooksDir <path>`      | Directory with hooks and routes                                                                                                         | `./hb_hooks`      |
+| `--migrationsDir <path>` | Directory with migrations                                                                                                               | `./hb_migrations` |
+| `--automigrate`          | Write a migration file when collections change in the dashboard or API                                                                  | `true`            |
+| `--encryptionEnv <name>` | Name of an env variable with a 32 character key that encrypts the stored settings (see [Deploying](/deploying#settings-worth-checking)) | off               |
+| `--dev`                  | Print logs and SQL statements to the console, and write types                                                                           | off               |
 
 The hooks and migrations directories default to siblings of the data directory.
 

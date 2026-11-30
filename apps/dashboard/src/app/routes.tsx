@@ -5,8 +5,13 @@ import {
   createRoute,
   redirect,
 } from "@tanstack/react-router";
-import { guestOnly, requireSuperuser } from "../auth/session";
-import { InstallerPage } from "../auth/InstallerPage";
+import {
+  guestOnly,
+  installerGuard,
+  loginGuard,
+  requireSuperuser,
+} from "../auth/session";
+import { InstallerPage, InstallerStartPage } from "../auth/InstallerPage";
 import { LoginPage } from "../auth/LoginPage";
 import { RequestResetPage } from "../auth/RequestResetPage";
 import { ConfirmEmailChangePage } from "../auth/public/ConfirmEmailChangePage";
@@ -51,7 +56,7 @@ export const loginRoute = createRoute({
   path: "/login",
   validateSearch: (search: Record<string, unknown>): { redirect?: string } =>
     typeof search.redirect === "string" ? { redirect: search.redirect } : {},
-  beforeLoad: guestOnly,
+  beforeLoad: loginGuard,
   component: LoginPage,
 });
 
@@ -62,10 +67,17 @@ const requestResetRoute = createRoute({
   component: RequestResetPage,
 });
 
+export const installerStartRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/hbinstall",
+  beforeLoad: installerGuard,
+  component: InstallerStartPage,
+});
+
 export const installerRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/hbinstall/$token",
-  beforeLoad: guestOnly,
+  beforeLoad: installerGuard,
   component: InstallerPage,
 });
 
@@ -176,6 +188,7 @@ const settingsPages = [
 export const routeTree = rootRoute.addChildren([
   loginRoute,
   requestResetRoute,
+  installerStartRoute,
   installerRoute,
   ...publicRoutes,
   shellRoute.addChildren([

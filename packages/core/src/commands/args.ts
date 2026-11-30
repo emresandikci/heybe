@@ -6,6 +6,7 @@ export const GLOBAL_OPTIONS = {
   migrationsDir: { type: "string" },
   hooksDir: { type: "string" },
   automigrate: { type: "boolean" },
+  encryptionEnv: { type: "string" },
 } as const;
 
 export function parseCommandArgs<

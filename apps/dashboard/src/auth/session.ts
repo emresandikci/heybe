@@ -31,7 +31,17 @@ export function signOut(ctx: Pick<AppContext, "client" | "queryClient">): void {
   ctx.queryClient.clear();
 }
 
-export const requireSuperuser = ({
+// undefined when the server cannot be asked
+async function needsSetup(client: HeybeClient): Promise<boolean | undefined> {
+  try {
+    const { data } = await client.health.check();
+    return data.needsSetup === true;
+  } catch {
+    return undefined;
+  }
+}
+
+export const requireSuperuser = async ({
   context,
   location,
 }: {
@@ -40,6 +50,7 @@ export const requireSuperuser = ({
 }) => {
   if (isSuperuserSession(context.client)) return;
   signOut(context);
+  if (await needsSetup(context.client)) throw redirect({ to: "/hbinstall" });
   throw redirect({ to: "/login", search: { redirect: location.href } });
 };
 
@@ -48,6 +59,25 @@ export const guestOnly = ({ context }: { context: AppContext }) => {
   // a stale token would otherwise go out with sign-in requests
   context.client.authStore.clear();
 };
+
+export const loginGuard = async (args: { context: AppContext }) => {
+  guestOnly(args);
+  if (await needsSetup(args.context.client))
+    throw redirect({ to: "/hbinstall" });
+};
+
+export const installerGuard = async (args: { context: AppContext }) => {
+  guestOnly(args);
+  if ((await needsSetup(args.context.client)) === false)
+    throw redirect({ to: "/login" });
+};
+
+// accepts a setup link (.../#/hbinstall/<token>) or the bare token
+export function parseSetupToken(input: string): string {
+  const value = input.trim();
+  const match = value.match(/\/hbinstall\/([^/?#\s]+)/);
+  return match ? match[1]! : value;
+}
 
 export function safeRedirect(value: string | undefined): string {
   return value && /^\/(?![/\\])/.test(value) ? value : "/collections";

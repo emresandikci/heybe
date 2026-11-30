@@ -10,8 +10,25 @@
 - Run Heybe as a service (systemd, or Docker with a restart policy) so it comes back after a crash or a reboot.
 - Serve HTTPS, from a reverse proxy or the built-in Let's Encrypt support.
 - Set `--origins` to your own domains.
+- Encrypt the stored settings with `--encryptionEnv` (see below).
 - Copy backups off the server.
 - Leave out `--dev`: it prints every SQL statement to the console.
+
+## One command setup
+
+On a Linux server with systemd, one command does the steps below for you. Run it as root:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/emresandikci/heybe/main/scripts/install.sh | sudo sh -s -- --server
+```
+
+It installs the binary into `/opt/heybe`, creates the `heybe` user and the `hb_data`, `hb_hooks` and `hb_migrations` directories, asks for a domain (leave it empty to listen on `127.0.0.1:8090` only) and for the first superuser's email and password, creates the superuser before the first start, writes `/etc/systemd/system/heybe.service` and starts it. With a domain, the service serves HTTPS with Let's Encrypt and sets `--origins` to that domain, so ports 80 and 443 must be reachable. At the end it prints the dashboard and API URLs, the logs command and the update command.
+
+For a run without a terminal, set `HEYBE_DOMAIN`, `HEYBE_SUPERUSER_EMAIL` and `HEYBE_SUPERUSER_PASSWORD`. Set `HEYBE_VERSION` to pin a version. If `/opt/heybe/hb_data` already holds a database, the superuser step is skipped.
+
+Run the same command again to update: it replaces the binary, keeps your data and the service file, and restarts Heybe. The service file is rewritten only when you set `HEYBE_DOMAIN` (an empty value switches back to `127.0.0.1:8090`). Back up first (see [Backups](#backups)).
+
+The script refuses to run on macOS, without root, or without systemd. The rest of this page describes the same setup step by step.
 
 ## Install on the server
 
@@ -119,13 +136,14 @@ Backups are zip files of the data directory. Create, download, upload, restore a
 - Automatic backups use a cron expression in the backup settings (`cron`) and keep the newest `cronMaxKeep` (default 3). A failed automatic backup emails the superusers.
 - A restore restarts the server. The Windows binary cannot restore in place: restore on Linux, macOS or in Docker.
 
-A backup holds the whole data directory except the backups themselves: the database (password hashes, the settings with the SMTP and S3 secrets, token secrets), the logs and the uploaded files (unless they are on S3). Treat backup files like the live data. A restore replaces all current data with the backup.
+A backup holds the whole data directory except the backups themselves: the database (password hashes, the settings with the SMTP and S3 secrets, token secrets), the logs and the uploaded files (unless they are on S3). The settings stay encrypted inside a backup when `--encryptionEnv` is on, so restore it with the same key. Treat backup files like the live data. A restore replaces all current data with the backup.
 
 Copy backups off the server. A backup on the same disk does not survive the disk.
 
 ## Settings worth checking
 
 - `--origins`: the default `*` allows every CORS origin. Set your own origins.
+- `--encryptionEnv NAME`: the settings hold the SMTP password and the S3 secrets in plain text in the database. Put a 32 character key in an environment variable (for example `HB_SETTINGS_KEY`) and start with `heybe serve --encryptionEnv HB_SETTINGS_KEY`: the settings are then stored encrypted (AES-256-GCM, the same format PocketBase uses). Settings that were stored in plain text are encrypted when the server starts, and plain or encrypted values are both read. Keep the key safe and use the same key on every start: with a wrong key, a missing variable or without the flag the server fails with an error instead of starting. Turning the flag off again is not automatic: the settings stay encrypted until you start with the flag once more.
 - Superuser IPs: `heybe superuser ips <ip or cidr>...` limits superuser access to the listed addresses.
 - `--automigrate`: changing a collection in the dashboard writes a migration file into `hb_migrations` on the server. If your migrations come from git, start the server with `--automigrate=false` so the server does not grow files that exist only there.
 - Rate limiting: it is off by default. Enable it in the settings and Heybe limits requests per client IP. Superusers and the excluded IPs are not limited.

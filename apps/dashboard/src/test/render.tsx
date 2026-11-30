@@ -74,6 +74,7 @@ export function renderApp(opts: {
     ],
     ["POST", "/api/collections/_superusers/logout", () => ({})],
     ["GET", "/api/settings", () => settingsFixture],
+    ["GET", "/api/health", () => ({ code: 200, message: "", data: {} })],
     [
       "GET",
       "/api/collections/:c/records",
