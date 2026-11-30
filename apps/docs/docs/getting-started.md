@@ -1,5 +1,7 @@
 # Getting started
 
+This page runs Heybe on your own machine, to build and try things. Running it on a server for real users takes a few more steps, covered in [Deploying](/deploying).
+
 ## Install
 
 Pick the way that fits your setup. Every option gives you the same `heybe` command.
@@ -31,11 +33,11 @@ bun add -g @heybejs/core
 heybe serve
 ```
 
-The npm package contains the same server and dashboard as the binary, so this is a good fit when you already use Bun.
+The npm package contains the same server and dashboard as the binary, so this is a good fit for development when you already use Bun. On a server, use the binary or Docker: `bunx` resolves the package from npm on every start and can pick up a newer version.
 
 ### Release archive
 
-Download the archive for your platform from [GitHub Releases](https://github.com/emresandikci/heybe/releases), unzip it and run `./heybe`. Each release has a `checksums.txt` with the SHA-256 of every archive. This is the only option for Windows, and the simplest one for a server: a single file with no runtime to install.
+Download the archive for your platform from [GitHub Releases](https://github.com/emresandikci/heybe/releases), unzip it and run `./heybe`. Each release has a `checksums.txt` with the SHA-256 of every archive. This is the only option for Windows, and a good one for servers: a single file with no runtime to install.
 
 ### Docker
 
@@ -51,10 +53,12 @@ See [Docker](/docker) for the paths to mount.
 heybe serve
 ```
 
-On the first start Heybe prints a link to create the first superuser. After that:
+On the first start Heybe prints a link to create the first superuser (see [Create the first superuser](#create-the-first-superuser)). After that:
 
 - Dashboard: http://127.0.0.1:8090/_/
 - REST API: http://127.0.0.1:8090/api/
+
+The server runs in the foreground and listens on `127.0.0.1:8090`, so only this machine can reach it, and it stops when you close the terminal. That is what you want while developing. To keep it running on a server, see [Deploying](/deploying).
 
 ## Where your project lives
 
@@ -75,13 +79,26 @@ heybe serve --dir /var/lib/blog/hb_data
 
 Keep `hb_migrations` and `hb_hooks` in git with the rest of your app, and leave `hb_data` out of it.
 
-## Create a superuser from the command line
+## Create the first superuser
+
+The dashboard needs a superuser. Until one exists, `/_/` shows the sign-in page, and every `heybe serve` start prints a setup link to the terminal:
+
+```
+(!) Launch the URL below in the browser if it hasn't been open already to create your first superuser account:
+http://127.0.0.1:8090/_/#/hbinstall/<token>
+```
+
+Open it and enter an email and password. The link works for 30 minutes. When it has expired, restart the server for a new one.
+
+You can also skip the link and create the superuser from the command line, in the directory you run Heybe from (or with the same `--dir`):
 
 ```bash
 heybe superuser upsert admin@example.com 'a-long-password'
 ```
 
 `superuser` also has `create`, `update`, `delete`, `otp` and `ips`.
+
+The setup link is the only way in without a superuser, so whoever can read the server's output owns the server. On a server, create the superuser before it is reachable from the internet (see [Deploying](/deploying#create-the-first-superuser)).
 
 ## Create a collection and read it
 

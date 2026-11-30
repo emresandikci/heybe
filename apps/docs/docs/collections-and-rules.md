@@ -28,6 +28,10 @@ Each collection has five rules: `listRule`, `viewRule`, `createRule`, `updateRul
 
 A superuser skips every rule. For view, update and delete, a record that does not match the rule returns 404.
 
+Rules apply to requests that come through the API. `app.records(...)` in hooks, routes and migrations does not check them (see [Hooks and routes](/hooks-and-routes)). Every request in a [batch](/client#batch) is checked against its collection's rules.
+
+An auth record's `email` is hidden from other users unless the record has `emailVisibility` set to `true`. The record's owner and superusers always see it.
+
 Rules use the same filter syntax as `filter` query strings:
 
 ```

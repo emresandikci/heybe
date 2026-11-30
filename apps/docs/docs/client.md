@@ -62,6 +62,8 @@ heybe.authStore.onChange((token, record) => {});
 heybe.authStore.clear();
 ```
 
+Auth tokens are stateless. They last 5 days for auth collections and 1 day for superusers by default (the `authToken` duration of the collection). `authStore.clear()` only forgets the token in the client: the server keeps accepting it until it expires. Changing the record's password or email invalidates all its tokens.
+
 Every successful auth call saves the token and record to `heybe.authStore`. In browsers the default store is `localStorageStore()`, which persists them and follows changes from other tabs. Elsewhere it is `memoryStore()`. Set one with the `authStore` option of `createClient`.
 
 `autoRefreshThreshold` (seconds, in `createClient` options): before each request, when the stored token expires within the threshold, the client runs one shared `auth-refresh` and sends the request with the new token. For superusers, `withPassword(identity, password, { autoRefreshThreshold })` also logs in again with the same credentials when the token is invalid or the refresh fails.
@@ -115,7 +117,7 @@ batch.records("posts").delete("RECORD_ID");
 const results = await batch.send(); // [{ status, body }, ...]
 ```
 
-A batch is one multipart request to `POST /api/batch`, so batch must be enabled in the settings.
+A batch is one multipart request to `POST /api/batch`. Batch is off by default and must be enabled in the settings, which also set the maximum number of requests (50 by default). Each request is checked against its collection's rules, and all writes run in one transaction.
 
 Realtime and files are covered in [Realtime](/realtime) and [Files](/files).
 
@@ -174,3 +176,5 @@ const { columns, rows, affectedRows } = await heybe.sql.run(
   "SELECT id, email FROM users",
 );
 ```
+
+Only superusers can run SQL. It skips collection rules and hooks, and it can also write and drop tables. A query is limited to 5000 bytes and 1000 returned rows.

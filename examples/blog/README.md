@@ -25,7 +25,7 @@ pnpm install
 pnpm --filter @heybejs/example-blog dev
 ```
 
-This starts the Heybe server on http://127.0.0.1:8090 and the app on http://localhost:5173. The migrations create the collections and seed the data on the first start.
+This starts the Heybe server on http://127.0.0.1:8090 and the app on http://localhost:5173. The migrations create the collections and seed the data on the first start. The seed creates app users only, no superuser: to open the dashboard, use the setup link Heybe prints in the `dev` output, or run `pnpm --filter @heybejs/example-blog exec heybe superuser upsert admin@example.com 'a-long-password' --dir hb_data`.
 
 Demo logins:
 

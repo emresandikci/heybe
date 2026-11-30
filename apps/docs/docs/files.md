@@ -21,7 +21,7 @@ await heybe.records("posts").update(post.id, {
 });
 ```
 
-The field has a maximum file size (5 MB when unset), an optional list of allowed mime types, and a maximum number of files.
+The field has a maximum file size (5 MB when unset), an optional list of allowed mime types, and a maximum number of files. Apart from the room the file fields add, a request body is limited to 32 MB.
 
 ## URLs
 
@@ -34,6 +34,8 @@ heybe.files.url(post, post.images[0], { thumb: "100x100", download: true });
 
 ## Protected files
 
+Files in a field that is not `protected` are served to anyone who has the URL. The collection's `viewRule` is not checked for them. Use `protected` for private files such as invoices or personal documents.
+
 Set `protected` on the field to require a file token. Get one for the signed-in user and add it to the URL:
 
 ```ts
@@ -41,7 +43,9 @@ const token = await heybe.files.token();
 heybe.files.url(post, post.images[0], { token });
 ```
 
-The token is checked against the collection's `viewRule`.
+The token is checked against the collection's `viewRule`. It is short-lived (180 seconds by default, set by the `fileToken` duration of the auth collection), so request a new one when needed.
+
+Only files that are registered on a record's file field can be downloaded. Other files under `hb_data` are never served.
 
 ## Thumbnails
 

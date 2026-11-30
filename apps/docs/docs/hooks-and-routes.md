@@ -72,6 +72,8 @@ export default (app) => {
 
 `requireAuth(...collections)`, `requireSuperuserAuth()` and `requireSuperuserOrOwnerAuth()` are exported from `@heybejs/core`.
 
+`app.get`, `app.post` and the other route methods are open to everyone. Add `requireAuth()` or another middleware to a route or group that needs a signed-in user. Code that reads or writes records with `app.records(name)` does not go through the collection's API rules, so check permissions yourself.
+
 ## Console commands
 
 ```ts
