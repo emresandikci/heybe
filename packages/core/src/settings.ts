@@ -15,6 +15,7 @@ import { SettingsReloadEvent } from "./hooks/events";
 import { isEmail } from "./fields/email";
 import { isUrl } from "./fields/url";
 import { isIpOrSubnet } from "./ip";
+import { decryptPbValue, encryptPbValue } from "./import/decrypt";
 import { ValidationError } from "./util";
 
 export interface RateLimitRule {
@@ -557,7 +558,63 @@ export class Settings {
   private cached: SettingsData | null = null;
   app?: App;
 
-  constructor(private readonly db: Db) {}
+  // `encryptionEnv` is the --encryptionEnv flag: the env variable that holds the settings key
+  constructor(
+    private readonly db: Db,
+    private readonly encryptionEnv?: string,
+  ) {}
+
+  private key(): string | undefined {
+    if (!this.encryptionEnv) return undefined;
+    const key = process.env[this.encryptionEnv];
+    if (!key)
+      throw new Error(
+        `the --encryptionEnv variable "${this.encryptionEnv}" is not set or empty`,
+      );
+    if (key.length !== 32)
+      throw new Error(
+        `the --encryptionEnv variable "${this.encryptionEnv}" must hold exactly 32 characters`,
+      );
+    return key;
+  }
+
+  // plain JSON always starts with "{", an encrypted value is base64
+  private decode(stored: string): unknown {
+    if (stored.startsWith("{")) return JSON.parse(stored);
+    const key = this.key();
+    if (!key)
+      throw new Error(
+        "the app settings are encrypted, start with --encryptionEnv and the name of the variable that holds the key",
+      );
+    try {
+      return JSON.parse(decryptPbValue(stored, key));
+    } catch {
+      throw new Error(
+        `failed to decrypt the app settings: the key in "${this.encryptionEnv}" does not match the one they were encrypted with`,
+      );
+    }
+  }
+
+  private encode(data: SettingsData): string {
+    const json = JSON.stringify(data);
+    const key = this.key();
+    return key ? encryptPbValue(json, key) : json;
+  }
+
+  // Encrypts settings that were stored as plain JSON, so turning the flag on takes effect at start
+  async encryptStored(): Promise<void> {
+    const key = this.key();
+    if (!key) return;
+    await this.db.write(() => {
+      const row = this.db.get<{ value: string }>(
+        "SELECT value FROM _params WHERE key = 'settings'",
+      );
+      if (!row?.value.startsWith("{")) return;
+      this.db.run("UPDATE _params SET value = ? WHERE key = 'settings'", [
+        encryptPbValue(row.value, key),
+      ]);
+    });
+  }
 
   // The cached settings without a copy, for hot paths: callers must not modify them.
   current(): Readonly<SettingsData> {
@@ -590,7 +647,7 @@ export class Settings {
     );
     return merge(
       SCHEMA,
-      row ? JSON.parse(row.value) : {},
+      row ? this.decode(row.value) : {},
       DEFAULTS,
     ) as SettingsData;
   }
@@ -625,7 +682,7 @@ export class Settings {
         );
       this.db.run(
         "INSERT INTO _params (key, value) VALUES ('settings', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-        [JSON.stringify(next)],
+        [this.encode(next)],
       );
       this.db.onComplete((err) => {
         if (err !== null) this.cached = null;

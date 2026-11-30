@@ -82,6 +82,7 @@ export async function serveCommand(args: string[], app: App): Promise<void> {
   const origins = (
     Array.isArray(values.origins) ? values.origins.map(String) : ["*"]
   ).flatMap((o) => o.split(","));
+  await app.settings.encryptStored();
   await new MigrationsRunner(app, await migrationsList(app)).up();
   if (app.dev) {
     app.collections.onChange = () => writeTypesSafely(app, DEFAULT_TYPES_FILE);

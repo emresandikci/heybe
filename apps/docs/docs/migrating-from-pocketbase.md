@@ -20,6 +20,8 @@ If your PocketBase settings are encrypted, pass the name of the environment vari
 PB_KEY=... heybe import ./pb_data --dir ./hb_data --encryptionEnv PB_KEY
 ```
 
+The import decrypts the PocketBase settings. The same flag also encrypts the Heybe settings with that key, so they stay encrypted. Without the flag, start Heybe later with `--encryptionEnv` to encrypt them.
+
 Not imported: logs, backups, migration history, `pb_hooks` and `pb_migrations`. Files stored on S3 stay where they are.
 
 ## Port hooks and migrations

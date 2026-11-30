@@ -123,13 +123,14 @@ Run `heybe --help` for the full list. The commands are `serve`, `superuser`, `mi
 
 Global flags work on every command:
 
-| Flag                     | Meaning                                                                | Default           |
-| ------------------------ | ---------------------------------------------------------------------- | ----------------- |
-| `--dir <path>`           | Data directory                                                         | `./hb_data`       |
-| `--hooksDir <path>`      | Directory with hooks and routes                                        | `./hb_hooks`      |
-| `--migrationsDir <path>` | Directory with migrations                                              | `./hb_migrations` |
-| `--automigrate`          | Write a migration file when collections change in the dashboard or API | `true`            |
-| `--dev`                  | Print logs and SQL statements to the console, and write types          | off               |
+| Flag                     | Meaning                                                                                                                                 | Default           |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| `--dir <path>`           | Data directory                                                                                                                          | `./hb_data`       |
+| `--hooksDir <path>`      | Directory with hooks and routes                                                                                                         | `./hb_hooks`      |
+| `--migrationsDir <path>` | Directory with migrations                                                                                                               | `./hb_migrations` |
+| `--automigrate`          | Write a migration file when collections change in the dashboard or API                                                                  | `true`            |
+| `--encryptionEnv <name>` | Name of an env variable with a 32 character key that encrypts the stored settings (see [Deploying](/deploying#settings-worth-checking)) | off               |
+| `--dev`                  | Print logs and SQL statements to the console, and write types                                                                           | off               |
 
 The hooks and migrations directories default to siblings of the data directory.
 

@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { type App, createApp } from "./app";
+import { encryptLikePb } from "./import/pb-fixture";
 import { testApp } from "./test-app";
 import {
   type RateLimitRule,
@@ -323,5 +324,73 @@ describe("findRateLimitRule (PB TestRateLimitsFindRateLimitRule)", () => {
   ])("%j %j -> %j", (labels, audiences, expected) => {
     const found = findRateLimitRule(limits, labels, audiences);
     expect(found?.label ?? "").toBe(expected);
+  });
+});
+
+describe("settings encryption", () => {
+  const KEY = "abcdefghijklmnopqrstuvwxyz012345";
+  const stored = (a: App) =>
+    a.db.get<{ value: string }>(
+      "SELECT value FROM _params WHERE key = 'settings'",
+    )!.value;
+  const withKey = (name = "HB_TEST_SETTINGS_KEY", key = KEY) => {
+    process.env[name] = key;
+    return testApp({ argv: ["serve", "--encryptionEnv", name] });
+  };
+  const put = (a: App, value: string) =>
+    a.db.tx(() =>
+      a.db.run(
+        "INSERT INTO _params (key, value) VALUES ('settings', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        [value],
+      ),
+    );
+  afterEach(() => {
+    delete process.env.HB_TEST_SETTINGS_KEY;
+    delete process.env.HB_TEST_OTHER_KEY;
+  });
+
+  test("saves encrypted and reads it back", async () => {
+    const a = withKey();
+    await a.settings.update({ smtp: { password: "hunter2" } } as never);
+    expect(stored(a)).not.toContain("hunter2");
+    await a.settings.reload();
+    expect(a.settings.get().smtp.password).toBe("hunter2");
+    a.close();
+  });
+
+  test("a PocketBase encrypted value is read and plain settings are encrypted at start", async () => {
+    const a = withKey();
+    const json = JSON.stringify({ meta: { appName: "Sirket" } });
+    put(a, encryptLikePb(json, KEY));
+    expect(a.settings.get().meta.appName).toBe("Sirket");
+
+    put(a, json);
+    await a.settings.reload();
+    await a.settings.encryptStored();
+    expect(stored(a).startsWith("{")).toBe(false);
+    expect(a.settings.get().meta.appName).toBe("Sirket");
+    a.close();
+  });
+
+  test("a wrong key and a missing flag fail with a clear error", async () => {
+    const a = withKey();
+    await a.settings.update({ meta: { appName: "Mine" } } as never);
+    const value = stored(a);
+    a.close();
+
+    const wrong = withKey(
+      "HB_TEST_OTHER_KEY",
+      "bcdefghijklmnopqrstuvwxyz0123456",
+    );
+    put(wrong, value);
+    await wrong.settings.reload().catch(() => {});
+    expect(() => wrong.settings.get()).toThrow(/does not match the one/);
+    wrong.close();
+
+    const plain = testApp();
+    put(plain, value);
+    await plain.settings.reload().catch(() => {});
+    expect(() => plain.settings.get()).toThrow(/start with --encryptionEnv/);
+    plain.close();
   });
 });

@@ -1,4 +1,4 @@
-import { createDecipheriv } from "node:crypto";
+import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 
 const NONCE_SIZE = 12;
 const TAG_SIZE = 16;
@@ -18,4 +18,15 @@ export function decryptPbValue(cipherText: string, key: string): string {
     decipher.update(bytes.subarray(NONCE_SIZE, bytes.length - TAG_SIZE)),
     decipher.final(),
   ]).toString("utf8");
+}
+
+// PB security.Encrypt, the inverse of decryptPbValue
+export function encryptPbValue(plainText: string, key: string): string {
+  const nonce = randomBytes(NONCE_SIZE);
+  const cipher = createCipheriv("aes-256-gcm", Buffer.from(key, "utf8"), nonce);
+  const body = Buffer.concat([
+    cipher.update(plainText, "utf8"),
+    cipher.final(),
+  ]);
+  return Buffer.concat([nonce, body, cipher.getAuthTag()]).toString("base64");
 }

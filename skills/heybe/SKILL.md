@@ -24,7 +24,7 @@ heybe typegen               # write hb-env.d.ts (--out sets another path)
 heybe superuser upsert admin@example.com 'a-long-password'
 ```
 
-`--dir`, `--hooksDir` and `--migrationsDir` move the three directories. `heybe serve --dev` prints logs and SQL and rewrites `hb-env.d.ts` when collections change. Commands: `serve`, `superuser`, `migrate`, `import`, `typegen`.
+`--dir`, `--hooksDir` and `--migrationsDir` move the three directories. `heybe serve --dev` prints logs and SQL and rewrites `hb-env.d.ts` when collections change. `--encryptionEnv NAME` (env variable with a 32 character key) stores the app settings encrypted in PocketBase's format; plain values are encrypted at start, a wrong key or a missing flag fails with an error. Commands: `serve`, `superuser`, `migrate`, `import`, `typegen`.
 
 Docs: https://emresandikci.github.io/heybe/getting-started
 

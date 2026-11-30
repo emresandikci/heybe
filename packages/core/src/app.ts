@@ -175,6 +175,10 @@ function globalFlags(argv: string[]) {
         ? values.migrationsDir
         : undefined,
     hooksDir: typeof values.hooksDir === "string" ? values.hooksDir : undefined,
+    encryptionEnv:
+      typeof values.encryptionEnv === "string" && values.encryptionEnv
+        ? values.encryptionEnv
+        : undefined,
     automigrate: !automigrate
       ? undefined
       : raw === undefined || TRUE_VALUES.includes(raw)
@@ -289,7 +293,7 @@ export function createApp(opts: AppOptions = {}): App {
     ? openMemoryDb(join(dataDir, "data.db"), now)
     : openDb(join(dataDir, "data.db"), undefined, realTimers);
   const auxDb = openAuxDb(join(dataDir, "auxiliary.db"));
-  const settings = new Settings(db);
+  const settings = new Settings(db, flags.encryptionEnv);
   const files = appFilesystem(
     s3Switch(
       localFilesystem(join(dataDir, "storage")),

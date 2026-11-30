@@ -33,6 +33,12 @@ export const GLOBAL_FLAG_HELP: FlagHelp[] = [
     default: '"./hb_data"',
   },
   {
+    name: "encryptionEnv",
+    type: "string",
+    usage:
+      "the env variable whose value of 32 characters will be used\nto encrypt the app settings stored in the database",
+  },
+  {
     name: "migrationsDir",
     type: "string",
     usage: "the directory with the user defined migrations",
