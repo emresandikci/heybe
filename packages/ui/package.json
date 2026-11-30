@@ -1,6 +1,15 @@
 {
   "name": "@heybejs/ui",
   "version": "1.0.2",
+  "description": "React components of the Heybe dashboard, for building dashboard extension pages.",
+  "keywords": [
+    "heybe",
+    "react",
+    "ui",
+    "components",
+    "tailwindcss",
+    "dashboard"
+  ],
   "type": "module",
   "license": "MIT",
   "exports": {
@@ -27,6 +36,10 @@
     "type": "git",
     "url": "git+https://github.com/emresandikci/heybe.git",
     "directory": "packages/ui"
+  },
+  "homepage": "https://emresandikci.github.io/heybe/dashboard-extensions",
+  "bugs": {
+    "url": "https://github.com/emresandikci/heybe/issues"
   },
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json && tailwindcss -i src/style.css -o dist/style.css --minify",
