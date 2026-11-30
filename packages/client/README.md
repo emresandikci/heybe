@@ -1,5 +1,7 @@
 # @heybejs/client
 
+Typed client for [Heybe](https://github.com/emresandikci/heybe): auth, records, files, realtime and queries, for browsers and Node.
+
 ```sh
 npm install @heybejs/client @heybejs/query
 ```

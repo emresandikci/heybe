@@ -1,6 +1,14 @@
 {
   "name": "@heybejs/query",
   "version": "1.0.0",
+  "description": "Typed query syntax for Heybe, shared by the server and the client.",
+  "keywords": [
+    "heybe",
+    "query",
+    "filter",
+    "typescript",
+    "query-builder"
+  ],
   "type": "module",
   "license": "MIT",
   "exports": {
@@ -18,6 +26,10 @@
     "type": "git",
     "url": "git+https://github.com/emresandikci/heybe.git",
     "directory": "packages/query"
+  },
+  "homepage": "https://emresandikci.github.io/heybe/queries",
+  "bugs": {
+    "url": "https://github.com/emresandikci/heybe/issues"
   },
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json",

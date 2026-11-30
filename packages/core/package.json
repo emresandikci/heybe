@@ -1,6 +1,20 @@
 {
   "name": "@heybejs/core",
   "version": "1.1.4",
+  "description": "Open source backend in a single binary: database, auth, file storage, realtime and an admin dashboard. TypeScript on Bun.",
+  "keywords": [
+    "heybe",
+    "backend",
+    "baas",
+    "bun",
+    "typescript",
+    "sqlite",
+    "realtime",
+    "auth",
+    "file-storage",
+    "admin-dashboard",
+    "self-hosted"
+  ],
   "type": "module",
   "license": "MIT",
   "exports": "./src/index.ts",
@@ -24,6 +38,10 @@
     "type": "git",
     "url": "git+https://github.com/emresandikci/heybe.git",
     "directory": "packages/core"
+  },
+  "homepage": "https://emresandikci.github.io/heybe/",
+  "bugs": {
+    "url": "https://github.com/emresandikci/heybe/issues"
   },
   "scripts": {
     "release": "semantic-release -e semantic-release-monorepo",
