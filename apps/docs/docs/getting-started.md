@@ -81,7 +81,7 @@ Keep `hb_migrations` and `hb_hooks` in git with the rest of your app, and leave 
 
 ## Create the first superuser
 
-The dashboard needs a superuser. Until one exists, `/_/` shows the sign-in page, and every `heybe serve` start prints a setup link to the terminal:
+The dashboard needs a superuser. Until one exists, every `heybe serve` start prints a setup link to the terminal:
 
 ```
 (!) Launch the URL below in the browser if it hasn't been open already to create your first superuser account:
@@ -89,6 +89,8 @@ http://127.0.0.1:8090/_/#/hbinstall/<token>
 ```
 
 Open it and enter an email and password. The link works for 30 minutes. When it has expired, restart the server for a new one.
+
+If you open `/_/` without the link, the dashboard sends you to a setup page instead of the sign-in page. It explains where to find the link (the terminal, `journalctl -u heybe` or `docker logs`) and has a field to paste it. You can paste the whole link or just the token, and it continues to the same form. The link is still required: the page alone cannot create a superuser. Once a superuser exists, the setup pages redirect to the sign-in page.
 
 You can also skip the link and create the superuser from the command line, in the directory you run Heybe from (or with the same `--dir`):
 

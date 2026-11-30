@@ -5,7 +5,7 @@ import { internalRecords } from "../../records/internal";
 
 const TOKEN_DURATION_SECONDS = 30 * 60;
 
-function needsInstaller(app: App): boolean {
+export function needsInstaller(app: App): boolean {
   const row = app.db.get<{ total: number }>(
     "SELECT COUNT(*) AS total FROM _superusers WHERE email != ?",
     [INSTALLER_EMAIL],

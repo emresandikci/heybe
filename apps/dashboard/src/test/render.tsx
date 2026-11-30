@@ -73,6 +73,7 @@ export function renderApp(opts: {
       }),
     ],
     ["GET", "/api/settings", () => settingsFixture],
+    ["GET", "/api/health", () => ({ code: 200, message: "", data: {} })],
     [
       "GET",
       "/api/collections/:c/records",
