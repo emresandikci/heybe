@@ -5,8 +5,12 @@ import { SUPERUSER, fakeToken, renderApp } from "../test/render";
 
 const installerToken = fakeToken({ id: "installer" });
 
+const health = (data: object) => () => ({ code: 200, message: "", data });
+const needsSetupServer = () =>
+  fakeServer().on("GET", "/api/health", health({ needsSetup: true }));
+
 test("installer creates the first superuser with the installer token and signs in", async () => {
-  const server = fakeServer()
+  const server = needsSetupServer()
     .on("POST", "/api/collections/_superusers/records", SUPERUSER)
     .on("POST", "/api/collections/_superusers/auth-with-password", {
       token: fakeToken(),
@@ -42,7 +46,7 @@ test("installer creates the first superuser with the installer token and signs i
 });
 
 test("installer shows create validation errors next to the inputs", async () => {
-  const server = fakeServer().on(
+  const server = needsSetupServer().on(
     "POST",
     "/api/collections/_superusers/records",
     {
@@ -69,7 +73,11 @@ test("installer shows create validation errors next to the inputs", async () => 
 });
 
 test("an expired installer token shows the expiry message and no form", async () => {
-  renderApp({ path: `/hbinstall/${fakeToken({ exp: 1 })}`, auth: "none" });
+  renderApp({
+    path: `/hbinstall/${fakeToken({ exp: 1 })}`,
+    server: needsSetupServer(),
+    auth: "none",
+  });
   expect(
     await screen.findByText(
       "This installer link has expired. Restart the server to print a new one.",
@@ -80,7 +88,11 @@ test("an expired installer token shows the expiry message and no form", async ()
 });
 
 test("expired installer link shows its own title and a sign in link", async () => {
-  renderApp({ path: `/hbinstall/${fakeToken({ exp: 1 })}`, auth: "none" });
+  renderApp({
+    path: `/hbinstall/${fakeToken({ exp: 1 })}`,
+    server: needsSetupServer(),
+    auth: "none",
+  });
   expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe(
     "Installer link expired",
   );
@@ -90,9 +102,17 @@ test("expired installer link shows its own title and a sign in link", async () =
 });
 
 test("installer restore uploads then restores with the installer token", async () => {
+  let restored = false;
   const server = fakeServer()
+    .on("GET", "/api/health", () => ({
+      code: 200,
+      message: "",
+      data: restored ? {} : { needsSetup: true },
+    }))
     .on("POST", "/api/backups/upload", () => undefined)
-    .on("POST", "/api/backups/:key/restore", () => undefined);
+    .on("POST", "/api/backups/:key/restore", () => {
+      restored = true;
+    });
   const { router, user } = renderApp({
     path: `/hbinstall/${installerToken}`,
     server,
@@ -127,4 +147,58 @@ test("installer restore uploads then restores with the installer token", async (
   expect(router.state.location.pathname).toBe("/login");
   expect(reload).toHaveBeenCalledTimes(1);
   reload.mockRestore();
+});
+
+test("the dashboard goes to the setup page while no superuser exists", async () => {
+  const { router } = renderApp({
+    path: "/",
+    server: needsSetupServer(),
+    auth: "none",
+  });
+  expect(await screen.findByLabelText("Setup link or token")).toBeTruthy();
+  expect(router.state.location.pathname).toBe("/hbinstall");
+  expect(screen.getByText("heybe superuser upsert EMAIL PASS")).toBeTruthy();
+});
+
+test("the login page goes to the setup page while no superuser exists", async () => {
+  const { router } = renderApp({
+    path: "/login",
+    server: needsSetupServer(),
+    auth: "none",
+  });
+  await screen.findByLabelText("Setup link or token");
+  expect(router.state.location.pathname).toBe("/hbinstall");
+});
+
+test("both installer routes go to login once a superuser exists", async () => {
+  const first = renderApp({ path: "/hbinstall", auth: "none" });
+  await waitFor(() =>
+    expect(first.router.state.location.pathname).toBe("/login"),
+  );
+  first.result.unmount();
+  const second = renderApp({
+    path: `/hbinstall/${installerToken}`,
+    auth: "none",
+  });
+  await waitFor(() =>
+    expect(second.router.state.location.pathname).toBe("/login"),
+  );
+});
+
+test.each([
+  [
+    "a pasted setup link",
+    `http://127.0.0.1:8090/_/#/hbinstall/${installerToken}`,
+  ],
+  ["a raw token", ` ${installerToken} `],
+])("%s opens the installer with its token", async (_, pasted) => {
+  const { router, user } = renderApp({
+    path: "/hbinstall",
+    server: needsSetupServer(),
+    auth: "none",
+  });
+  await user.type(await screen.findByLabelText("Setup link or token"), pasted);
+  await user.click(screen.getByRole("button", { name: "Continue" }));
+  await screen.findByRole("button", { name: "Create superuser" });
+  expect(router.state.location.pathname).toBe(`/hbinstall/${installerToken}`);
 });

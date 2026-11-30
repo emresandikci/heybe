@@ -14,6 +14,22 @@
 - Copy backups off the server.
 - Leave out `--dev`: it prints every SQL statement to the console.
 
+## One command setup
+
+On a Linux server with systemd, one command does the steps below for you. Run it as root:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/emresandikci/heybe/main/scripts/install.sh | sudo sh -s -- --server
+```
+
+It installs the binary into `/opt/heybe`, creates the `heybe` user and the `hb_data`, `hb_hooks` and `hb_migrations` directories, asks for a domain (leave it empty to listen on `127.0.0.1:8090` only) and for the first superuser's email and password, creates the superuser before the first start, writes `/etc/systemd/system/heybe.service` and starts it. With a domain, the service serves HTTPS with Let's Encrypt and sets `--origins` to that domain, so ports 80 and 443 must be reachable. At the end it prints the dashboard and API URLs, the logs command and the update command.
+
+For a run without a terminal, set `HEYBE_DOMAIN`, `HEYBE_SUPERUSER_EMAIL` and `HEYBE_SUPERUSER_PASSWORD`. Set `HEYBE_VERSION` to pin a version. If `/opt/heybe/hb_data` already holds a database, the superuser step is skipped.
+
+Run the same command again to update: it replaces the binary, keeps your data and the service file, and restarts Heybe. The service file is rewritten only when you set `HEYBE_DOMAIN` (an empty value switches back to `127.0.0.1:8090`). Back up first (see [Backups](#backups)).
+
+The script refuses to run on macOS, without root, or without systemd. The rest of this page describes the same setup step by step.
+
 ## Install on the server
 
 The install script works on Linux servers too. Install into `/opt/heybe` and pin the version:

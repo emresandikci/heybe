@@ -9,6 +9,15 @@ on:
       version:
         description: "Publish the image and binaries for an existing @heybejs/core release (x.y.z) instead of releasing"
         required: false
+      npm_package:
+        description: "Publish an existing tagged release of this package to npm instead of releasing (use with npm_version)"
+        required: false
+        type: choice
+        default: ""
+        options: ["", core, client, query, ui]
+      npm_version:
+        description: "Version (x.y.z) of npm_package to publish; the tag @heybejs/<package>@<version> must exist"
+        required: false
 
 permissions:
   contents: write
@@ -19,6 +28,7 @@ permissions:
 
 jobs:
   release:
+    if: ${{ !inputs.npm_package }}
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.published.outputs.version }}
@@ -254,3 +264,41 @@ jobs:
             gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes
           fi
           gh release upload "$TAG" archives/* --clobber
+
+  # Publishes a version that was tagged but never reached npm (for example before npm publishing
+  # was turned on). Same build and publish command as a normal release.
+  publish-npm:
+    if: ${{ inputs.npm_package }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PKG: ${{ inputs.npm_package }}
+      VERSION: ${{ inputs.npm_version }}
+    steps:
+      - name: Check the version
+        run: |
+          echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "npm_version must be x.y.z"; exit 1; }
+
+      - uses: actions/checkout@v4
+        with:
+          ref: "@heybejs/${{ inputs.npm_package }}@${{ inputs.npm_version }}"
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: "pnpm"
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm build
+
+      - name: Publish
+        working-directory: packages/${{ inputs.npm_package }}
+        run: |
+          # Releases are tags only, so package.json in git still holds the previous version
+          npm pkg set version="$VERSION"
+          pnpm publish --no-git-checks --access public

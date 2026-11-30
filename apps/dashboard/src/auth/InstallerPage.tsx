@@ -4,8 +4,9 @@ import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import { useClient } from "../app/context";
 import { ErrorScope, UnclaimedErrors } from "../app/errors";
-import { Button, FileField } from "@heybejs/ui";
+import { Button, FileField, TextField } from "@heybejs/ui";
 import { AuthCard, Field } from "./AuthCard";
+import { parseSetupToken } from "./session";
 
 export function InstallerPage() {
   const { token } = useParams({ from: "/hbinstall/$token" });
@@ -22,6 +23,43 @@ export function InstallerPage() {
       </AuthCard>
     );
   return <Installer token={token} />;
+}
+
+export function InstallerStartPage() {
+  const navigate = useNavigate();
+  const [link, setLink] = useState("");
+  const token = parseSetupToken(link);
+  return (
+    <AuthCard title="Set up Heybe">
+      <p className="text-sm">
+        This server has no superuser yet. Open the setup link printed where
+        Heybe runs: the terminal, <code>journalctl -u heybe</code> or{" "}
+        <code>docker logs</code>. Paste it here to continue.
+      </p>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void navigate({ to: "/hbinstall/$token", params: { token } });
+        }}
+        className="flex flex-col gap-3"
+      >
+        <TextField
+          label="Setup link or token"
+          autoFocus
+          required
+          value={link}
+          onChange={(e) => setLink(e.target.value)}
+        />
+        <Button type="submit" variant="primary" disabled={!token}>
+          Continue
+        </Button>
+      </form>
+      <p className="text-sm text-muted">
+        You can also create one on the server with{" "}
+        <code>heybe superuser upsert EMAIL PASS</code>.
+      </p>
+    </AuthCard>
+  );
 }
 
 function Installer({ token }: { token: string }) {
