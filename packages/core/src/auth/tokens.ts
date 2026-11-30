@@ -4,6 +4,7 @@ import type { AuthState } from "../http/router";
 import { NotFoundError } from "../util";
 import { parseUnverifiedJwt, signJwt, verifyJwt } from "./jwt";
 import { internalRecords } from "../records/internal";
+import { findSession, touchSession } from "./sessions";
 
 interface TokenConfig {
   secret: string;
@@ -14,7 +15,7 @@ export function newAuthToken(
   app: App,
   collection: Collection,
   record: Record<string, unknown>,
-  opts: { duration?: number; refreshable?: boolean } = {},
+  opts: { duration?: number; refreshable?: boolean; sid?: string } = {},
 ): string {
   const config = collection.authToken as TokenConfig;
   return signJwt(
@@ -23,6 +24,8 @@ export function newAuthToken(
       id: record.id,
       collectionId: collection.id,
       refreshable: opts.refreshable ?? true,
+      // a session id ties the token to a row in _hbSessions, so logout can revoke it
+      ...(opts.sid === undefined ? {} : { sid: opts.sid }),
       exp:
         Math.floor(app.now().getTime() / 1000) +
         (opts.duration ?? config.duration),
@@ -75,11 +78,26 @@ export function authFromToken(
   }
   const config = collection[TOKEN_CONFIG[type]] as TokenConfig;
   const secret = `${record.tokenKey}${config.secret}`;
-  if (!verifyJwt(token, secret, app.now)) return null;
+  const verified = verifyJwt(token, secret, app.now);
+  if (!verified) return null;
+  // tokens without sid (PocketBase's, or issued before sessions) stay valid until they expire
+  const sid = type === "auth" ? verified.sid : undefined;
+  if (sid !== undefined) {
+    if (typeof sid !== "string") return null;
+    const session = findSession(app, sid);
+    if (
+      !session ||
+      session.collectionRef !== collection.id ||
+      session.recordRef !== record.id
+    )
+      return null;
+    touchSession(app, sid, session.lastUsed);
+  }
   return {
     record,
     collection,
     isSuperuser: collection.name === "_superusers",
+    ...(typeof sid === "string" ? { sessionId: sid } : {}),
   };
 }
 

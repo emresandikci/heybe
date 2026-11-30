@@ -591,7 +591,7 @@ async function authWithOtp(e: RequestEvent): Promise<void> {
       oe,
       r.collection,
       r,
-      newAuthToken(oe.app, r.collection, valuesOf(r)),
+      newAuthToken(oe.app, r.collection, valuesOf(r), { sid: newId() }),
       body,
       "otp",
       "otp",

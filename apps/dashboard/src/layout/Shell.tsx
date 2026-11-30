@@ -58,6 +58,11 @@ export function Shell() {
 
   const onAction = (key: string) => {
     if (key === "sign-out") {
+      // the session ends on the server too; a failure must not keep the user signed in
+      void client
+        .auth("_superusers")
+        .logout()
+        .catch(() => {});
       signOut({ client, queryClient });
       void navigate({ to: "/login" });
     } else setTheme(key as ThemeChoice);

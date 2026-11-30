@@ -1,6 +1,7 @@
 import type { App } from "../app";
 import { mfaDurationMs } from "../auth/mfa";
 import { otpDurationMs } from "../auth/otp";
+import { deleteExpiredSessions } from "../auth/sessions";
 import type { Collection } from "../collections/model";
 import { exclusive } from "../db";
 import { deleteOldLogs } from "../logs/logger";
@@ -80,6 +81,11 @@ export function registerCronJobs(app: App): void {
         }),
       ),
     );
+  app.scheduler.add("__hbSessionsCleanup__", "0 * * * *", () =>
+    deleteExpiredSessions(app).catch((error) =>
+      app.logger.warn("Failed to delete expired sessions", { error }),
+    ),
+  );
   app.scheduler.add("__hbLogsCleanup__", "0 */6 * * *", () =>
     deleteOldLogs(app, app.settings.get().logs.maxDays).catch((error) =>
       app.logger.warn("Failed to delete old logs", { error }),

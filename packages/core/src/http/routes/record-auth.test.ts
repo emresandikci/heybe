@@ -148,3 +148,160 @@ describe("auth response", () => {
     expect(body.record.email).toBe("a@example.com");
   });
 });
+
+describe("sessions", () => {
+  const json = { "content-type": "application/json" };
+
+  async function login(email: string): Promise<string> {
+    const res = (await call("/api/collections/users/auth-with-password", {
+      headers: json,
+      body: JSON.stringify({ identity: email, password: "12345678" }),
+    })) as Response;
+    return ((await res.json()) as { token: string }).token;
+  }
+
+  const authed = (token: string, method = "POST") => ({
+    method,
+    headers: { authorization: token },
+  });
+
+  const who = (token: string) =>
+    loadAuth(app, new Request("http://x", authed(token)));
+
+  const status = async (path: string, init: RequestInit) =>
+    ((await call(path, init)) as { status: number }).status;
+
+  const sessionCount = (userId: string) =>
+    app.db.get<{ n: number }>(
+      "SELECT count(*) AS n FROM _hbSessions WHERE recordRef = ?",
+      [userId],
+    )!.n;
+
+  beforeEach(async () => {
+    for (const n of [1, 2])
+      await app.records("users").create({
+        id: `u0000000000000${n}`,
+        email: `u${n}@example.com`,
+        password: "12345678",
+      });
+  });
+
+  test("logout ends only the current session", async () => {
+    const phone = await login("u1@example.com");
+    const laptop = await login("u1@example.com");
+    expect(who(phone)).not.toBeNull();
+    expect(await status("/api/collections/users/logout", authed(phone))).toBe(
+      204,
+    );
+    expect(who(phone)).toBeNull();
+    expect(who(laptop)).not.toBeNull();
+  });
+
+  test("logout-all ends every session of the caller and no one else's", async () => {
+    const a = await login("u1@example.com");
+    const b = await login("u1@example.com");
+    const other = await login("u2@example.com");
+    expect(await status("/api/collections/users/logout-all", authed(a))).toBe(
+      204,
+    );
+    expect(who(a)).toBeNull();
+    expect(who(b)).toBeNull();
+    expect(who(other)).not.toBeNull();
+  });
+
+  test("a token without sid stays valid", () => {
+    const raw = internalRecords(app, "users").findRaw("u00000000000001");
+    const token = newAuthToken(app, app.collections.find("users")!, raw);
+    const auth = who(token);
+    expect(auth?.record.id).toBe("u00000000000001");
+    expect(auth?.sessionId).toBeUndefined();
+  });
+
+  test("a user cannot list or delete another user's sessions", async () => {
+    const victim = await login("u1@example.com");
+    const attacker = await login("u2@example.com");
+    const victimSession = app.db.get<{ id: string }>(
+      "SELECT id FROM _hbSessions WHERE recordRef = 'u00000000000001'",
+    )!.id;
+    expect(
+      await status(
+        "/api/collections/users/sessions?recordId=u00000000000001",
+        authed(attacker, "GET"),
+      ),
+    ).toBe(403);
+    expect(
+      await status(
+        `/api/collections/users/sessions/${victimSession}`,
+        authed(attacker, "DELETE"),
+      ),
+    ).toBe(404);
+    expect(who(victim)).not.toBeNull();
+  });
+
+  test("a user lists and deletes their own sessions, a superuser any", async () => {
+    const mine = await login("u1@example.com");
+    await login("u1@example.com");
+    const list = (await call(
+      "/api/collections/users/sessions",
+      authed(mine, "GET"),
+    )) as Response;
+    const sessions = (await list.json()) as { id: string; current: boolean }[];
+    expect(sessions).toHaveLength(2);
+    expect(sessions.filter((s) => s.current)).toHaveLength(1);
+    const other = sessions.find((s) => !s.current)!;
+    expect(
+      await status(
+        `/api/collections/users/sessions/${other.id}`,
+        authed(mine, "DELETE"),
+      ),
+    ).toBe(204);
+    expect(sessionCount("u00000000000001")).toBe(1);
+
+    const admin = await app
+      .records("_superusers")
+      .create({ email: "a@example.com", password: "1234567890" });
+    const raw = internalRecords(app, "_superusers").findRaw(admin.id as string);
+    const adminToken = newAuthToken(
+      app,
+      app.collections.find("_superusers")!,
+      raw,
+    );
+    expect(
+      await status(
+        "/api/collections/users/logout-all?recordId=u00000000000001",
+        authed(adminToken),
+      ),
+    ).toBe(204);
+    expect(sessionCount("u00000000000001")).toBe(0);
+  });
+
+  test("refresh keeps the session id", async () => {
+    const token = await login("u1@example.com");
+    const refreshed = (await call("/api/collections/users/auth-refresh", {
+      headers: { ...json, authorization: token },
+      body: "{}",
+    })) as Response;
+    const next = ((await refreshed.json()) as { token: string }).token;
+    expect(sessionCount("u00000000000001")).toBe(1);
+    expect(who(next)?.sessionId).toBe(who(token)?.sessionId);
+    await call("/api/collections/users/logout", authed(next));
+    expect(who(next)).toBeNull();
+    expect(who(token)).toBeNull();
+  });
+
+  test("a password change ends the sessions of the record", async () => {
+    const token = await login("u1@example.com");
+    await app.records("users").update("u00000000000001", {
+      password: "newpassword1",
+      passwordConfirm: "newpassword1",
+    });
+    expect(sessionCount("u00000000000001")).toBe(0);
+    expect(who(token)).toBeNull();
+  });
+
+  test("deleting the record deletes its sessions", async () => {
+    await login("u1@example.com");
+    await app.records("users").delete("u00000000000001");
+    expect(sessionCount("u00000000000001")).toBe(0);
+  });
+});

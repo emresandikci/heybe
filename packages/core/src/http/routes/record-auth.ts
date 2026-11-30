@@ -19,7 +19,9 @@ import {
   RecordAuthRequestEvent,
   RecordAuthWithPasswordRequestEvent,
 } from "../../hooks/events";
-import { ValidationError } from "../../util";
+import { ValidationError, newId } from "../../util";
+import { createSession, renewSession } from "../../auth/sessions";
+import { decodeJwtClaims } from "../../auth/jwt";
 import { ApiError } from "../errors";
 import { collectionPathRateLimit } from "../rate-limit";
 import type { RequestEvent, Router } from "../router";
@@ -195,6 +197,34 @@ function canAuthenticate(
   }
 }
 
+// The token's session row is written once the login is complete (after MFA), so an unfinished login
+// leaves none. A refresh keeps its session and fails when it was revoked meanwhile.
+async function saveSession(
+  e: RequestEvent,
+  c: Collection,
+  recordId: string,
+  token: string,
+): Promise<void> {
+  const sid = decodeJwtClaims(token)?.sid;
+  if (typeof sid !== "string") return;
+  if (sid === e.auth?.sessionId) {
+    if (!(await renewSession(e.app, sid)))
+      throw new ApiError(
+        401,
+        "The request requires valid record authorization token.",
+      );
+    return;
+  }
+  await createSession(
+    e.app,
+    c,
+    recordId,
+    sid,
+    realIp(e.app, e.req, e.remoteIp),
+    e.req.headers.get("user-agent") ?? "",
+  );
+}
+
 // PB ErrMFA: thrown after the 401 mfaId response was written, which the server keeps.
 export const ErrMFA = new ApiError(401, "mfa required");
 
@@ -230,6 +260,7 @@ export async function authResponse(
       e.json(401, { mfaId });
       throw ErrMFA;
     }
+    await saveSession(e, c, record.id, token);
     // like PB, relations expand as the authenticated record
     const info = {
       ...buildRequestInfo(e, body, context),
@@ -358,7 +389,7 @@ export function registerRecordAuthRoutes(router: Router): void {
           e,
           c,
           record,
-          newAuthToken(e.app, c, valuesOf(record)),
+          newAuthToken(e.app, c, valuesOf(record), { sid: newId() }),
           body,
           "password",
           "password",
@@ -406,8 +437,11 @@ export function registerRecordAuthRoutes(router: Router): void {
         let token = authTokenFromRequest(e.req);
         // impersonate tokens are not refreshable
         const claims = parseUnverifiedJwt(token, e.app.now);
+        // a token from before sessions gets its session here
         if (claims?.refreshable === true)
-          token = newAuthToken(e.app, c, valuesOf(record));
+          token = newAuthToken(e.app, c, valuesOf(record), {
+            sid: e.auth?.sessionId ?? newId(),
+          });
         return authResponse(e, c, record, token, body, "default", "");
       };
       const record = new RecordModel(c, e.auth.record, false);

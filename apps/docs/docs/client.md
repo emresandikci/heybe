@@ -55,6 +55,7 @@ await users.withPassword("a@example.com", "secret", { expand: { team: true } });
 const { otpId } = await users.requestOTP("a@example.com");
 await users.withOTP(otpId, "123456");
 await users.refresh();
+await users.logout();
 
 heybe.authStore.token;
 heybe.authStore.record;
@@ -62,7 +63,7 @@ heybe.authStore.onChange((token, record) => {});
 heybe.authStore.clear();
 ```
 
-Auth tokens are stateless. They last 5 days for auth collections and 1 day for superusers by default (the `authToken` duration of the collection). `authStore.clear()` only forgets the token in the client: the server keeps accepting it until it expires. Changing the record's password or email invalidates all its tokens.
+Auth tokens last 5 days for auth collections and 1 day for superusers by default (the `authToken` duration of the collection). Each login (password, OAuth2 or OTP) starts a session on the server and the token carries its id in the `sid` claim. `logout()` ends the current session on the server and then clears `heybe.authStore`, so the token stops working everywhere, not only in this client. `authStore.clear()` alone only forgets the token locally. Changing the record's password or email invalidates all its tokens and ends all its sessions. See [Sessions](#sessions).
 
 Every successful auth call saves the token and record to `heybe.authStore`. In browsers the default store is `localStorageStore()`, which persists them and follows changes from other tabs. Elsewhere it is `memoryStore()`. Set one with the `authStore` option of `createClient`.
 
@@ -101,6 +102,21 @@ await heybe.auth("users").withOAuth2({
 ```
 
 `withOAuth2` reads the provider from `methods()`, opens a [realtime](/realtime) connection, subscribes to `@oauth2`, and sends the provider's auth URL to the popup or `urlCallback`. The redirect goes to the server's `/api/oauth2-redirect`. Outside a browser, `urlCallback` is required. A state mismatch, a provider error, a lost connection or an aborted `signal` rejects with a `HeybeError`, and every outcome closes the popup and the connection.
+
+### Sessions
+
+```ts
+await users.logout(); // this device: ends the session, then clears authStore
+await users.logoutAll(); // all devices of the signed-in record
+const list = await users.sessions(); // [{ id, userAgent, ip, created, lastUsed, current }]
+await users.revokeSession(list[1].id); // one other device
+```
+
+A refresh keeps the session of the token it replaces. `lastUsed` is updated at most once a minute. A session that was not used for as long as the token lasts is deleted by the hourly `__hbSessionsCleanup__` job, and deleting an auth record deletes its sessions. A realtime connection that authenticated with a revoked session becomes anonymous.
+
+Tokens without a `sid` (issued before sessions existed, imported from PocketBase, or created by `impersonate`) keep working until they expire and cannot be revoked one by one, but a password or email change still ends them. A refresh turns a token from before sessions into one with a session.
+
+A user can list and end only their own sessions. A superuser can pass `recordId` to `sessions()` and `logoutAll()`, and can `revokeSession` any session of the collection. The server routes (all need the `Authorization` header) are `POST /api/collections/{collection}/logout`, `POST .../logout-all`, `GET .../sessions` and `DELETE .../sessions/{id}`. Sessions are stored in the `_hbSessions` system collection.
 
 ## Batch
 

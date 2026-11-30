@@ -330,9 +330,10 @@ function bindPasswordChangeHook(app: App, name: string, quiet: boolean) {
   );
 }
 
-// PB registerOTPHooks: a tokenKey change drops the record's OTPs
-function bindOTPHooks(app: App) {
-  bindRecordRefHooks(app, "_otps");
+// PB registerOTPHooks: a tokenKey change drops the record's OTPs. Heybe's sessions follow the same
+// rule, since a new tokenKey (password or email change) already ends every token of the record.
+function bindTokenKeyHooks(app: App, name: string) {
+  bindRecordRefHooks(app, name);
   app.hooks.onRecordUpdateExecute.bind(
     async (e) => {
       await e.next();
@@ -340,7 +341,7 @@ function bindOTPHooks(app: App) {
         isAuth(e) &&
         e.record.original().get("tokenKey") !== e.record.get("tokenKey")
       )
-        await deleteByRecord(e, "_otps");
+        await deleteByRecord(e, name);
     },
     { priority: 99 },
   );
@@ -376,7 +377,8 @@ export function registerSystemHooks(app: App): void {
   bindSuperuserHooks(app);
   bindExternalAuthHooks(app);
   bindPasswordChangeHook(app, "_mfas", false);
-  bindOTPHooks(app);
+  bindTokenKeyHooks(app, "_otps");
+  bindTokenKeyHooks(app, "_hbSessions");
   bindPasswordChangeHook(app, "_authOrigins", true);
   bindSettingsHooks(app);
 }

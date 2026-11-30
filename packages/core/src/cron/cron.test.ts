@@ -358,6 +358,7 @@ describe("app cron", () => {
       ["__hbDBOptimize__", "0 0 * * *"],
       ["__hbMFACleanup__", "0 * * * *"],
       ["__hbOTPCleanup__", "0 * * * *"],
+      ["__hbSessionsCleanup__", "0 * * * *"],
       ["__hbLogsCleanup__", "0 */6 * * *"],
     ]);
   });

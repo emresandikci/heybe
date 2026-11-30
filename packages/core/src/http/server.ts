@@ -26,6 +26,7 @@ import { registerRealtimeRoutes } from "./routes/realtime";
 import { registerRecordAuthRoutes } from "./routes/record-auth";
 import { registerRecordAuthFlowRoutes } from "./routes/record-auth-flows";
 import { registerRecordAuthOAuth2Routes } from "./routes/record-auth-oauth2";
+import { registerSessionRoutes } from "./routes/sessions";
 import { registerRecordRoutes } from "./routes/records";
 import { registerSettingsRoutes } from "./routes/settings";
 import { registerSqlRoutes } from "./routes/sql";
@@ -67,6 +68,7 @@ export function createRouter(): Router {
   registerRecordAuthRoutes(router);
   registerRecordAuthFlowRoutes(router);
   registerRecordAuthOAuth2Routes(router);
+  registerSessionRoutes(router);
   registerCollectionRoutes(router);
   registerRecordRoutes(router);
   registerFileRoutes(router);

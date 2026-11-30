@@ -137,7 +137,7 @@ await heybe.auth("users").withPassword("a@example.com", "secret");
 heybe.authStore.record;
 ```
 
-- Auth: `methods`, `withPassword`, `requestOTP` and `withOTP`, `withOAuth2`, `refresh`, `impersonate`. Every success saves to `heybe.authStore` (localStorage in browsers, memory elsewhere).
+- Auth: `methods`, `withPassword`, `requestOTP` and `withOTP`, `withOAuth2`, `refresh`, `impersonate`, `logout` (ends the session on the server, then clears the store), `logoutAll`, `sessions`, `revokeSession`. Every success saves to `heybe.authStore` (localStorage in browsers, memory elsewhere).
 - Files: send a `File` value and the client uses multipart. `heybe.files.url(record, filename, { thumb: "100x100" })`. Protected fields need `await heybe.files.token()`.
 - Requests with the same key (`METHOD + path`) auto-cancel the pending one. Pass `requestKey: null` to opt out.
 

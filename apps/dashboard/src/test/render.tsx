@@ -72,6 +72,7 @@ export function renderApp(opts: {
         items: collectionsFixture,
       }),
     ],
+    ["POST", "/api/collections/_superusers/logout", () => ({})],
     ["GET", "/api/settings", () => settingsFixture],
     [
       "GET",
