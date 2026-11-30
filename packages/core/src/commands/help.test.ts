@@ -9,6 +9,8 @@ const GLOBAL_FLAGS = `Global Flags:
       --automigrate            enable/disable auto migrations (default true)
       --dev                    enable dev mode, aka. printing logs and sql statements to the console
       --dir string             the Heybe data directory (default "./hb_data")
+      --encryptionEnv string   the env variable whose value of 32 characters will be used
+                               to encrypt the app settings stored in the database
       --hooksDir string        the directory with the user defined hooks and routes
       --migrationsDir string   the directory with the user defined migrations
 `;
@@ -95,6 +97,8 @@ Flags:
       --automigrate            enable/disable auto migrations (default true)
       --dev                    enable dev mode, aka. printing logs and sql statements to the console
       --dir string             the Heybe data directory (default "./hb_data")
+      --encryptionEnv string   the env variable whose value of 32 characters will be used
+                               to encrypt the app settings stored in the database
   -h, --help                   help for heybe
       --hooksDir string        the directory with the user defined hooks and routes
       --migrationsDir string   the directory with the user defined migrations
