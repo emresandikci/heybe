@@ -36,9 +36,6 @@ export const isSameAuth = (a: AuthState | null, b: AuthState | null) =>
       a.record.id === b.record.id &&
       a.collection.id === b.collection.id;
 
-const dryCacheKey = (action: Action, record: RecordModel) =>
-  `${action}/${record.collection.name}/${record.id}`;
-
 // PB realtimeCanAccessRecord: the rule (null is superuser only), then the subscription filter.
 function canAccess(
   app: App,
@@ -71,13 +68,18 @@ function canAccess(
   }
 }
 
-// canAccess, run against the committed data for the delete messages
+// canAccess, run against the committed data for the messages built before a write
 type Access = (
   c: Collection,
   id: string,
   rule: string | null,
   info: RequestInfo,
 ) => boolean;
+
+const committedAccess =
+  (app: App): Access =>
+  (...args) =>
+    app.db.committed(() => canAccess(app, ...args));
 
 async function message(
   app: App,
@@ -122,17 +124,16 @@ async function message(
   return { name: topic, data: JSON.stringify({ record: json, action }) };
 }
 
-// PB realtimeBroadcastRecord: one message per matching subscription the client may read; with
-// `dryCache` they are kept on the client under the delete key instead of sent.
-async function broadcastRecord(
-  app: App,
-  action: Action,
-  record: RecordModel,
-  dryCache: boolean,
-  access: Access,
-): Promise<void> {
-  const clients = app.realtime.clients();
-  if (clients.length === 0) return;
+interface Target {
+  client: Client;
+  topic: string;
+  rule: string | null;
+  info: RequestInfo;
+  auth: AuthState | null;
+}
+
+// every subscription of every client that points at the record, with the rule that guards it
+function targetsOf(app: App, record: RecordModel): Target[] {
   const c = record.collection;
   const id = record.id;
   const topics: [string, string | null][] = [
@@ -143,47 +144,100 @@ async function broadcastRecord(
     [`${c.name}?`, c.listRule],
     [`${c.id}?`, c.listRule],
   ];
-  const key = dryCacheKey(action, record);
-  for (const client of clients) {
-    for (const [prefix, rule] of topics) {
-      const subs = client.subscriptions(prefix);
-      if (subs.size === 0) continue;
-      const auth = clientAuth(client);
-      for (const [topic, options] of subs) {
-        const info: RequestInfo = {
-          auth: auth?.record ?? null,
-          authCollection: auth?.collection.name ?? null,
-          body: {},
-          query: options.query,
-          headers: options.headers,
-          method: "GET",
-          context: "realtime",
-        };
-        if (!access(c, id, rule, info)) continue;
-        const m = await message(app, access, record, action, topic, info, auth);
-        if (!m) continue;
-        if (!dryCache) client.send(m);
-        else client.set(key, [...((client.get(key) as Message[]) ?? []), m]);
-      }
-    }
+  const targets: Target[] = [];
+  for (const client of app.realtime.clients()) {
+    const auth = clientAuth(client);
+    for (const [prefix, rule] of topics)
+      for (const [topic, options] of client.subscriptions(prefix))
+        targets.push({
+          client,
+          topic,
+          rule,
+          auth,
+          info: {
+            auth: auth?.record ?? null,
+            authCollection: auth?.collection.name ?? null,
+            body: {},
+            query: options.query,
+            headers: options.headers,
+            method: "GET",
+            context: "realtime",
+          },
+        });
   }
+  return targets;
 }
 
-async function broadcastLogged(
+const canSee = (access: Access, record: RecordModel, t: Target) =>
+  access(record.collection, record.id, t.rule, t.info);
+
+const messageFor = (
+  app: App,
+  access: Access,
+  record: RecordModel,
+  action: Action,
+  t: Target,
+) => message(app, access, record, action, t.topic, t.info, t.auth);
+
+// PB realtimeBroadcastRecord: one message per matching subscription the client may read
+async function broadcastRecord(
   app: App,
   action: Action,
   record: RecordModel,
-  dryCache = false,
 ): Promise<void> {
+  const access: Access = (...args) => canAccess(app, ...args);
+  for (const t of targetsOf(app, record)) {
+    if (!canSee(access, record, t)) continue;
+    const m = await messageFor(app, access, record, action, t);
+    if (m) t.client.send(m);
+  }
+}
+
+async function logged<T>(fn: () => Promise<T> | T, fallback: T): Promise<T> {
   try {
-    // like PB, only the access checks of the delete messages leave its transaction
-    const access: Access = dryCache
-      ? (...args) => app.db.committed(() => canAccess(app, ...args))
-      : (...args) => canAccess(app, ...args);
-    await broadcastRecord(app, action, record, dryCache, access);
+    return await fn();
   } catch (err) {
     logUnexpected(err);
+    return fallback;
   }
+}
+
+// the subscriptions that may read the record in the committed data
+function readers(app: App, record: RecordModel): Target[] {
+  const access = committedAccess(app);
+  return targetsOf(app, record).filter((t) => canSee(access, record, t));
+}
+
+async function deleteMessages(app: App, record: RecordModel) {
+  const access = committedAccess(app);
+  const out: [Client, Message][] = [];
+  for (const t of readers(app, record)) {
+    const m = await messageFor(app, access, record, "delete", t);
+    if (m) out.push([t.client, m]);
+  }
+  return out;
+}
+
+// A subscriber that could read the record before an update and cannot now gets a delete built
+// from the old record, or its screen keeps showing it until a reload.
+async function sendHidden(app: App, before: RecordModel, seen: Target[]) {
+  const access: Access = (...args) => canAccess(app, ...args);
+  for (const t of seen) {
+    if (!t.client.hasSubscription(t.topic) || canSee(access, before, t))
+      continue;
+    const m = await messageFor(app, access, before, "delete", t);
+    if (m) t.client.send(m);
+  }
+}
+
+// Runs `after` once the write committed: right away outside a transaction, else when it ends.
+// A rollback drops it.
+async function afterCommit(app: App, after: () => Promise<void>) {
+  let done: Promise<void> | undefined;
+  app.db.onComplete((err) => {
+    if (err === null) done = logged(after, undefined);
+  });
+  await done;
 }
 
 function eachAuthClient(
@@ -259,47 +313,51 @@ export function registerRealtimeHooks(app: App): void {
 
   h.onModelAfterCreateSuccess.bind(async (e) => {
     if (e.model instanceof RecordModel)
-      await broadcastLogged(e.app, "create", e.model);
+      await logged(
+        () => broadcastRecord(e.app, "create", e.model as RecordModel),
+        undefined,
+      );
     return e.next();
   }, late);
 
   h.onModelAfterUpdateSuccess.bind(async (e) => {
     if (e.model instanceof RecordModel)
-      await broadcastLogged(e.app, "update", e.model);
+      await logged(
+        () => broadcastRecord(e.app, "update", e.model as RecordModel),
+        undefined,
+      );
     return e.next();
   }, late);
 
-  // the delete messages are built before the delete
-  h.onModelDelete.bind(
+  // Both hooks look at who can read the record before the write, with the committed data.
+  // They run innermost so the other hooks have changed the record already.
+  h.onModelUpdate.bind(
     async (e) => {
       const r = e.model;
-      if (r instanceof RecordModel)
-        await broadcastLogged(e.app, "delete", r, true);
-      return e.next();
+      if (!(r instanceof RecordModel)) return e.next();
+      const before = r.original();
+      // a record created and updated through one object has no original to show
+      const seen =
+        before.id === r.id
+          ? await logged(() => readers(e.app, before), [])
+          : [];
+      await e.next();
+      if (seen.length > 0)
+        await afterCommit(e.app, () => sendHidden(e.app, before, seen));
     },
     { priority: 99 },
   );
 
-  h.onModelAfterDeleteSuccess.bind((e) => {
-    const r = e.model;
-    if (r instanceof RecordModel) {
-      const key = dryCacheKey("delete", r);
-      for (const client of e.app.realtime.clients()) {
-        const messages = client.get(key) as Message[] | undefined;
-        if (!messages) continue;
-        client.unset(key);
-        for (const m of messages) client.send(m);
-      }
-    }
-    return e.next();
-  }, late);
-
-  h.onModelAfterDeleteError.bind((e) => {
-    const r = e.model;
-    if (r instanceof RecordModel) {
-      const key = dryCacheKey("delete", r);
-      for (const client of e.app.realtime.clients()) client.unset(key);
-    }
-    return e.next();
-  }, late);
+  h.onModelDelete.bind(
+    async (e) => {
+      const r = e.model;
+      if (!(r instanceof RecordModel)) return e.next();
+      const messages = await logged(() => deleteMessages(e.app, r), []);
+      await e.next();
+      await afterCommit(e.app, async () => {
+        for (const [client, m] of messages) client.send(m);
+      });
+    },
+    { priority: 99 },
+  );
 }

@@ -22,6 +22,7 @@ await heybe.records("posts").unsubscribe(); // every topic of the collection
 - `action` is `create`, `update` or `delete`.
 - `where` and `expand` apply per subscription.
 - A client only receives events for records its auth may read under the collection's rules (see [Collections and rules](/collections-and-rules)).
+- When an update makes a record unreadable for a subscriber (a comment set to hidden, a record leaving the subscription's `where`), that subscriber gets a `delete` with the old record, so it can drop the record from its screen. PocketBase sends nothing here. Only the updated record is checked: records whose visibility depends on another record that changed (for example comments whose rule reads `post.author`) get no event when that other record changes.
 
 The client reads the stream with `fetch`, so it works in browsers, Bun and Node without `EventSource`. The first subscription opens the connection and the last unsubscribe closes it.
 

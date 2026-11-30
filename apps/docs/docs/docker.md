@@ -30,6 +30,8 @@ docker run -d -p 8090:8090 \
 docker exec <container> heybe superuser upsert <email> <password> --dir /heybe/hb_data
 ```
 
+Do this before the port is reachable from the internet: until a superuser exists, the setup link in `docker logs` is the only way into the dashboard. For a server, also pin the tag and add `--restart unless-stopped` (see [Deploying](/deploying#docker)).
+
 ## Windows
 
 There is no Windows container image. Windows hosts can run the Linux image with Docker Desktop (WSL2).

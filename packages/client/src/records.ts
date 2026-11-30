@@ -27,10 +27,19 @@ export type Rec<T, E = undefined> = WithExpand<T, E> & BaseFields;
 
 type FileInput = File | Blob | (File | Blob)[];
 
-export type WriteData<T> = { [K in keyof T]?: T[K] | FileInput } & {
-  [modifier: `${string}+` | `+${string}` | `${string}-`]:
-    string | (string | File | Blob)[] | FileInput;
+// Password fields are write-only, so generated collection types leave them out.
+type AuthWriteFields = {
+  password?: string;
+  passwordConfirm?: string;
+  oldPassword?: string;
 };
+
+export type WriteData<T> = {
+  [K in keyof T]?: T[K] | FileInput;
+} & AuthWriteFields & {
+    [modifier: `${string}+` | `+${string}` | `${string}-`]:
+      string | (string | File | Blob)[] | FileInput;
+  };
 
 type NoExtraKeys<A, Allowed> = {
   [K in Exclude<keyof A, keyof Allowed>]: never;

@@ -4,7 +4,11 @@ RUN corepack enable
 WORKDIR /src
 COPY . .
 RUN CI=true pnpm install --frozen-lockfile
-RUN cd packages/core && bun scripts/build-binary.ts
+# Releases are tags only, so package.json in git still holds the previous version
+ARG VERSION=dev
+RUN cd packages/core \
+    && if [ "$VERSION" != "dev" ]; then npm pkg set version="$VERSION"; fi \
+    && bun scripts/build-binary.ts
 
 FROM debian:bookworm-slim
 ARG VERSION=dev

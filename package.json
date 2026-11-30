@@ -25,7 +25,7 @@
     "release": "pnpm -r --sequential release",
     "prepare": "node .husky/install.mjs",
     "test:contract": "pnpm --filter @heybejs/core test:contract",
-    "typecheck": "pnpm -r --filter ./packages/query --filter ./packages/core --filter ./packages/client --filter ./packages/ui --filter ./apps/dashboard exec tsc -p .",
+    "typecheck": "pnpm -r --filter ./packages/query --filter ./packages/core --filter ./packages/client --filter ./packages/ui --filter ./apps/dashboard --filter ./examples/blog exec tsc -p .",
     "test:e2e": "pnpm --filter @heybejs/dashboard e2e",
     "bench": "pnpm --filter @heybejs/core bench",
     "check:pack": "bun scripts/check-pack.ts",

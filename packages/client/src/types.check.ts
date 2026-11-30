@@ -48,6 +48,12 @@ posts.findFirst({ limit: 1 });
 posts.create({ views: "many" });
 // @ts-expect-error unknown field on create
 posts.create({ nope: 1 });
+heybe.records("cl_users").create({
+  email: "a@example.com",
+  password: "secret-123",
+  passwordConfirm: "secret-123",
+  name: "A",
+});
 // @ts-expect-error wrong field type on update
 posts.update("x", { views: "many" });
 // @ts-expect-error unknown field on update

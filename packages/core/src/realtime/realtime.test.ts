@@ -202,6 +202,152 @@ describe("broadcast", () => {
   });
 });
 
+describe("update visibility", () => {
+  // the actions sent so far, read up to a marker
+  async function drain(client: Client) {
+    client.send({ name: "end", data: "" });
+    const actions: string[] = [];
+    for (let m = await client.receive(); m!.name !== "end";) {
+      actions.push(JSON.parse(m!.data).action);
+      m = await client.receive();
+    }
+    return actions;
+  }
+  const subscribe = (topic: string, auth?: AuthState) => {
+    const client = new Client();
+    client.subscribe(topic);
+    if (auth) client.set(AUTH_KEY, auth);
+    app.realtime.register(client);
+    return client;
+  };
+  const update = (name: string, id: string, data: object) =>
+    app.records(name).update(id, data);
+  const id = (r: unknown) => (r as { id: string }).id;
+
+  async function notes(listRule: string) {
+    await app.collections.save({
+      name: "notes",
+      listRule,
+      viewRule: listRule,
+      fields: [{ name: "status", type: "text" }],
+    } as never);
+    return id(await app.records("notes").create({ status: "visible" }));
+  }
+
+  test("a record that turns invisible is deleted for the subscriber, a visible one is updated", async () => {
+    const note = await notes('status = "visible"');
+    const guest = subscribe("notes/*");
+    await update("notes", note, { status: "visible" });
+    expect(await drain(guest)).toEqual(["update"]);
+    await update("notes", note, { status: "hidden" });
+    expect(await drain(guest)).toEqual(["delete"]);
+    // invisible before and after: nothing
+    await update("notes", note, { status: "other" });
+    expect(await drain(guest)).toEqual([]);
+  });
+
+  test("the delete is built from the old record", async () => {
+    const note = await notes('status = "visible"');
+    const guest = subscribe(`notes/${note}`);
+    await update("notes", note, { status: "hidden" });
+    expect(JSON.parse((await guest.receive())!.data)).toMatchObject({
+      action: "delete",
+      record: { id: note, status: "visible" },
+    });
+  });
+
+  test("a record that leaves a subscription filter is deleted", async () => {
+    const note = await notes("");
+    const options = encodeURIComponent(
+      JSON.stringify({ query: { filter: 'status = "visible"' } }),
+    );
+    const guest = subscribe(`notes/*?options=${options}`);
+    await update("notes", note, { status: "hidden" });
+    expect(await drain(guest)).toEqual(["delete"]);
+  });
+
+  test("a comment hidden by its post author disappears for the guest only", async () => {
+    const author = (await app
+      .records("users")
+      .create({ email: "a@example.com", password: "12345678" })) as {
+      id: string;
+    };
+    await app.collections.save({
+      name: "posts",
+      fields: [
+        {
+          name: "author",
+          type: "relation",
+          collectionId: app.collections.find("users")!.id,
+          maxSelect: 1,
+        },
+      ],
+    } as never);
+    const post = id(await app.records("posts").create({ author: author.id }));
+    await app.collections.save({
+      name: "comments",
+      listRule: 'status = "visible" || post.author = @request.auth.id',
+      fields: [
+        { name: "status", type: "text" },
+        {
+          name: "post",
+          type: "relation",
+          collectionId: app.collections.find("posts")!.id,
+          maxSelect: 1,
+        },
+      ],
+    } as never);
+    const comment = id(
+      await app.records("comments").create({ post, status: "visible" }),
+    );
+    const guest = subscribe("comments/*");
+    const owner = subscribe("comments/*", {
+      record: internalRecords(app, "users").findRaw(author.id),
+      collection: app.collections.find("users")!,
+      isSuperuser: false,
+    });
+    await update("comments", comment, { status: "hidden" });
+    expect(await drain(guest)).toEqual(["delete"]);
+    expect(await drain(owner)).toEqual(["update"]);
+  });
+
+  test("every save in one transaction sends its own message", async () => {
+    const note = await notes('status = "visible"');
+    const guest = subscribe("notes/*");
+    await app.db.write(async () => {
+      await update("notes", note, { status: "hidden" });
+      await update("notes", note, { status: "hidden again" });
+    });
+    expect(await drain(guest)).toEqual(["delete", "delete"]);
+  });
+
+  test("a rolled back update sends nothing", async () => {
+    const note = await notes('status = "visible"');
+    const guest = subscribe("notes/*");
+    const failing = app.db.write(async () => {
+      await update("notes", note, { status: "hidden" });
+      throw new Error("rollback");
+    });
+    await expect(failing).rejects.toThrow("rollback");
+    expect(await drain(guest)).toEqual([]);
+  });
+
+  test("an auth record changing its own password gets no delete", async () => {
+    const user = id(
+      await app
+        .records("users")
+        .create({ email: "a@example.com", password: "12345678" }),
+    );
+    const client = subscribe(`users/${user}`, {
+      record: internalRecords(app, "users").findRaw(user),
+      collection: app.collections.find("users")!,
+      isSuperuser: false,
+    });
+    await update("users", user, { password: "87654321" });
+    expect(await drain(client)).toEqual([]);
+  });
+});
+
 describe("client auth state", () => {
   let user: Record<string, unknown>;
   let client: Client;
