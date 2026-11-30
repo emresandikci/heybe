@@ -36,10 +36,6 @@ Sign-up works without mail, but verification and password reset emails need an S
 
 To point the app at another server, set `VITE_HEYBE_URL`.
 
-## Known limitation
-
-A realtime subscriber is not told when a record it could see becomes hidden. If an author hides a comment, readers who already have it open keep seeing it until they reload.
-
 ## Using it outside this repository
 
 Copy `examples/blog`, replace each `workspace:*` dependency with the npm version of that package, and drop the `@heybejs/core` dev dependency if you run Heybe another way. Install the server with any option in [Getting started](https://emresandikci.github.io/heybe/getting-started) (install script, `bunx`, release binary or Docker), then run `heybe serve --dir hb_data` next to `hb_migrations` and `hb_hooks`.
