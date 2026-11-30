@@ -1,6 +1,6 @@
 # @heybejs/ui
 
-React components of the Heybe dashboard, for building dashboard extension pages.
+React components of the [Heybe](https://github.com/emresandikci/heybe) dashboard, for building dashboard extension pages.
 
 ```sh
 npm install @heybejs/ui react react-dom
@@ -27,6 +27,10 @@ Use `@heybejs/ui` for styled dashboard components and `@heybejs/ui/primitives` f
 `style.css` is compiled Tailwind without a reset. Light is the default theme; set `data-theme="dark"` on the `html` element for dark mode.
 
 Projects that use Tailwind v4 can import `@heybejs/ui/theme.css` instead, which registers the dark variant, the code editor colors and the package sources.
+
+## Documentation
+
+https://emresandikci.github.io/heybe/dashboard-extensions
 
 ## License
 

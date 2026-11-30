@@ -23,6 +23,10 @@ Add it as a dev dependency to get editor types for `hb_hooks` and `hb_migrations
 bun add -d @heybejs/core
 ```
 
-Documentation: https://emresandikci.github.io/heybe/
+## Documentation
 
-License: MIT
+https://emresandikci.github.io/heybe/
+
+## License
+
+[MIT](LICENSE)

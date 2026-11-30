@@ -72,8 +72,14 @@ await users.refresh();
 heybe.authStore.token;
 heybe.authStore.record;
 heybe.authStore.onChange((token, record) => {});
-heybe.authStore.clear();
+
+await users.logout(); // ends this session on the server and clears the store
+await users.logoutAll(); // ends every session of the signed-in record
+const sessions = await users.sessions(); // [{ id, userAgent, ip, created, lastUsed, current }]
+await users.revokeSession(sessions[0].id);
 ```
+
+`logout()` ends the session on the server, so the token stops working everywhere it was copied to. `authStore.clear()` only forgets the token in this client. Superusers can pass `{ recordId }` to `logoutAll` and `sessions` for any record.
 
 Every successful auth call saves the token and record to `heybe.authStore`. `memoryStore()` keeps them in memory; `localStorageStore(key?, storage?)` persists them and follows changes from other tabs.
 
@@ -218,3 +224,11 @@ const { columns, rows, affectedRows } = await heybe.sql.run(
   "SELECT id, email FROM users",
 );
 ```
+
+## Documentation
+
+https://emresandikci.github.io/heybe/client
+
+## License
+
+[MIT](LICENSE)

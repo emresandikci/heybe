@@ -16,4 +16,10 @@ const posts = await heybe.records("posts").findMany({
 
 It is a peer dependency of `@heybejs/client`. See [Queries](https://emresandikci.github.io/heybe/queries) for every operator.
 
-License: MIT
+## Documentation
+
+https://emresandikci.github.io/heybe/queries
+
+## License
+
+[MIT](LICENSE)
