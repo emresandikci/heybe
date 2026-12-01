@@ -106,11 +106,34 @@ The setup link is the only way in without a superuser, so whoever can read the s
 
 ## Create a collection and read it
 
-In the dashboard, create a base collection named `posts` with a `title` text field. Then set its list rule to an empty string to let anyone read it (see [Collections and rules](/collections-and-rules)). Read it over HTTP:
+In the dashboard, create a base collection named `posts` with a `title` text field. Then set its list rule and create rule to an empty string to let anyone read and add records (see [Collections and rules](/collections-and-rules)). A new collection has no records, so the list is empty:
 
 ```bash
 curl http://127.0.0.1:8090/api/collections/posts/records
 ```
+
+```json
+{ "page": 1, "perPage": 30, "totalItems": 0, "totalPages": 0, "items": [] }
+```
+
+Add a record and read the list again:
+
+```bash
+curl -X POST http://127.0.0.1:8090/api/collections/posts/records \
+  -H 'content-type: application/json' \
+  -d '{"title": "Hello"}'
+```
+
+```json
+{
+  "collectionId": "hbc_1234567890",
+  "collectionName": "posts",
+  "id": "mhqk5ysyfkw172w",
+  "title": "Hello"
+}
+```
+
+The list now returns that record in `items`, next to the same `page`, `perPage`, `totalItems` and `totalPages` fields. A record that fails validation returns a `400` with the problem per field, for example `{"status":400,"message":"Failed to create record.","data":{"title":{"code":"validation_required","message":"Cannot be blank."}}}`.
 
 Or with the client (see [Client](/client)):
 
@@ -118,8 +141,11 @@ Or with the client (see [Client](/client)):
 import { createClient } from "@heybejs/client";
 
 const heybe = createClient("http://127.0.0.1:8090");
+await heybe.records("posts").create({ title: "Hello" });
 const page = await heybe.records("posts").findMany({ perPage: 20 });
 ```
+
+To see a collection, a hook and realtime working together in one page, run [`examples/hello`](https://github.com/emresandikci/heybe/tree/main/examples/hello).
 
 ## Commands and flags
 
@@ -150,4 +176,5 @@ The hooks and migrations directories default to siblings of the data directory.
 
 - Run it in a container: [Docker](/docker)
 - Put it on a server: [Deploying](/deploying)
+- Start from the smallest app: the [hello example](https://github.com/emresandikci/heybe/tree/main/examples/hello)
 - See a full app: the [blog example](https://github.com/emresandikci/heybe/tree/main/examples/blog)

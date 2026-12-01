@@ -44,6 +44,8 @@ heybe serve example.com
 
 ## Examples
 
+[`examples/hello`](examples/hello) is a 2-minute start: one collection, one hook and a single static page with realtime, no install or build step.
+
 [`examples/blog`](examples/blog) is a blog with an author panel and a public reader side, built on Heybe with migrations, API rules, a hook, auth, file uploads and realtime comments.
 
 ## Docker
