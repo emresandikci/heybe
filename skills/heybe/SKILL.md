@@ -26,7 +26,7 @@ heybe superuser upsert admin@example.com 'a-long-password'
 
 `--dir`, `--hooksDir` and `--migrationsDir` move the three directories. `heybe serve --dev` prints logs and SQL and rewrites `hb-env.d.ts` when collections change. `--encryptionEnv NAME` (env variable with a 32 character key) stores the app settings encrypted in PocketBase's format; plain values are encrypted at start, a wrong key or a missing flag fails with an error. Commands: `serve`, `superuser`, `migrate`, `import`, `typegen`. With no superuser, `/_/` redirects to `/hbinstall`, which asks for the setup link printed at start (or the token); `/api/health` returns `data.needsSetup: true` until one exists.
 
-To run Heybe on a Linux server, run `scripts/install.sh --server` as root (`curl ... | sudo sh -s -- --server`). It installs into `/opt/heybe`, creates the first superuser and a systemd service, and rerunning it updates the binary. See https://emresandikci.github.io/heybe/deploying#one-command-setup
+To run Heybe on a Linux server, run `scripts/install.sh --server` as root (`curl ... | sudo sh -s -- --server`). It installs into `/opt/heybe`, creates the first superuser and a systemd service, sets `trustedProxy` to X-Forwarded-For when there is no domain (it then sits behind a reverse proxy), and rerunning it updates the binary. Rate limiting is on by default (per client IP, superusers excluded); behind a reverse proxy set `trustedProxy`, or all clients share one limit. See https://emresandikci.github.io/heybe/deploying#one-command-setup
 
 Docs: https://emresandikci.github.io/heybe/getting-started
 
