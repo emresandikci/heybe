@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { useClient } from "../app/context";
+import { validateRecordsSearch, type RecordsSearch } from "../app/search";
 import { filterError } from "../app/errors";
 import { keys, useCollections } from "../app/queries";
 import { Inbox, SearchX, Settings } from "lucide-react";
@@ -10,6 +11,7 @@ import { Button, EmptyState, Tooltip, useConfirm, useToast } from "@heybejs/ui";
 import { Page } from "../layout/Page";
 import { ApiPreview } from "../collections/ApiPreview";
 import { useOpenEditor } from "../collections/CollectionsSidebar";
+import { QueryStatus } from "../settings/QueryStatus";
 import { useHideControls } from "../settings/use-settings";
 import { ColumnsMenu } from "./ColumnsMenu";
 import { Pagination } from "./Pagination";
@@ -21,27 +23,6 @@ import type { CellField } from "./cell";
 import { normalizeSearchFilter } from "./search-filter";
 import { expandOf } from "./record-form";
 import { readList, writeList } from "./storage";
-
-export type RecordsSearch = {
-  filter?: string;
-  sort?: string;
-  page?: number;
-  record?: string;
-};
-
-export function validateRecordsSearch(
-  search: Record<string, unknown>,
-): RecordsSearch {
-  const out: RecordsSearch = {};
-  if (typeof search.filter === "string" && search.filter)
-    out.filter = search.filter;
-  if (typeof search.sort === "string" && search.sort) out.sort = search.sort;
-  if (typeof search.record === "string" && search.record)
-    out.record = search.record;
-  const page = Number(search.page);
-  if (Number.isInteger(page) && page >= 1) out.page = page;
-  return out;
-}
 
 export function RecordsPage({ collection }: { collection: CollectionModel }) {
   const client = useClient();
@@ -156,13 +137,16 @@ export function RecordsPage({ collection }: { collection: CollectionModel }) {
   const content = () => {
     if (records.isError)
       return (
-        <EmptyState title="Could not load records">
+        <div className="grid gap-3">
+          <QueryStatus query={records} />
           {filter && (
-            <Button onClick={() => update({ filter: "", page: 1 })}>
-              Clear filter
-            </Button>
+            <div>
+              <Button onClick={() => update({ filter: "", page: 1 })}>
+                Clear filter
+              </Button>
+            </div>
           )}
-        </EmptyState>
+        </div>
       );
     if (!records.data)
       return (
