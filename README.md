@@ -223,7 +223,7 @@ bun add -d @heybejs/core   # types for hb_hooks and hb_migrations in your editor
 
 ## Contributing
 
-Development setup, tests and building the binary are described in [CONTRIBUTING.md](CONTRIBUTING.md).
+Development setup, tests and building the binary are described in [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems privately as described in [SECURITY.md](SECURITY.md). Please also follow our [Code of Conduct](CODE_OF_CONDUCT.md). Release notes are on [GitHub Releases](https://github.com/emresandikci/heybe/releases).
 
 ## License
 
