@@ -9,6 +9,7 @@ import {
   SUPERUSER_EMAIL,
   SUPERUSER_PASSWORD,
   expectSame,
+  dropHeybeOnly,
   normalize,
   startHeybe,
   startPocketBase,
@@ -71,7 +72,7 @@ const snap = async (t: Target, path: string): Promise<Snapshot> => {
   return {
     status: res.status,
     headers: {},
-    body: normalize(t.name, await res.json()),
+    body: normalize(t.name, dropHeybeOnly(t.name, res.url, await res.json())),
   };
 };
 
