@@ -162,6 +162,17 @@ describe("connection", () => {
     expect(app.realtime.clientById(conn.id)).toBeNull();
   });
 
+  test("a client that stops reading is closed once too many frames are buffered", async () => {
+    const conn = await connect();
+    for (let i = 0; i < 1001; i++)
+      conn.client.send({ name: "ping", data: "{}" });
+    for (let i = 0; i < 5; i++) await tick();
+    expect(app.realtime.clientById(conn.id)).not.toBeNull();
+    conn.client.send({ name: "ping", data: "{}" });
+    for (let i = 0; i < 5; i++) await tick();
+    expect(app.realtime.clientById(conn.id)).toBeNull();
+  });
+
   test("a cancelled body unregisters the client", async () => {
     const conn = await connect();
     await conn.reader.cancel();

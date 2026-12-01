@@ -46,4 +46,4 @@ Each event has the topic as its name and `{"record": {...}, "action": "create"}`
 
 ## Limits
 
-The server closes a stream after 5 minutes without a message and after 30 minutes in total. The client reconnects on its own. If you use SSE directly, reconnect and subscribe again.
+The server closes a stream after 5 minutes without a message and after 30 minutes in total, and when the client stops reading and more than 1000 messages wait for it. The client reconnects on its own. If you use SSE directly, reconnect and subscribe again.

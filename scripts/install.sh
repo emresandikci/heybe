@@ -173,10 +173,22 @@ if [ -z "${HEYBE_DOMAIN+x}" ]; then
   domain="$answer"
 fi
 
-# An existing database may already hold a superuser, and upsert would overwrite its password.
+# An existing database may already hold a superuser and settings, and upsert would overwrite its password.
 if [ -e "$data_dir/data.db" ]; then
-  echo "Found existing data in $data_dir, keeping its superuser."
+  echo "Found existing data in $data_dir, keeping its superuser and settings."
 else
+  # Without a domain Heybe sits behind a reverse proxy on 127.0.0.1, so it reads the client IP
+  # from X-Forwarded-For. Applied once, on the first start.
+  if [ -z "$domain" ]; then
+    defaults="$install_dir/hb_migrations/$(date +%s)_hb_server_defaults.js"
+    cat >"$defaults" <<'EOF'
+// Written by install.sh --server. Change this setting in the dashboard, not here.
+export default {
+  up: (app) => app.settings.update({ trustedProxy: { headers: ["X-Forwarded-For"] } }),
+};
+EOF
+    chown heybe: "$defaults"
+  fi
   email="${HEYBE_SUPERUSER_EMAIL:-}"
   password="${HEYBE_SUPERUSER_PASSWORD:-}"
   if [ -z "$email" ]; then
