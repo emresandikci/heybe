@@ -4,7 +4,12 @@ import { type App, type AppOptions, createApp } from "./app";
 export function testApp(opts: AppOptions = {}): App {
   const app = createApp({ dir: ":memory:", ...opts });
   const { db } = app;
+  // Rate limiting is on by default; only the tests about it should turn it on.
   db.tx(() => {
+    db.run(
+      "INSERT OR IGNORE INTO _params (key, value) VALUES ('settings', ?)",
+      [JSON.stringify({ rateLimits: { enabled: false } })],
+    );
     const rows = db.query<{ id: string; data: string }>(
       "SELECT id, data FROM _collections WHERE type = 'auth' OR name = '_otps'",
     );

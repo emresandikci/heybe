@@ -200,7 +200,7 @@ const DEFAULTS: SettingsData = {
       { label: "/api/", audience: "", duration: 10, maxRequests: 300 },
     ],
     excludedIPs: [],
-    enabled: false,
+    enabled: true,
   },
   trustedProxy: { headers: [], useLeftmostIP: false },
   batch: { enabled: false, maxRequests: 50, timeout: 3, maxBodySize: 0 },
