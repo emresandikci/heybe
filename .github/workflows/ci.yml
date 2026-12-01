@@ -61,7 +61,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       # the harness downloads this binary on a miss; the key follows its pinned version
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: .cache/pocketbase
           key: pocketbase-${{ runner.os }}-${{ hashFiles('packages/core/contract/harness.ts') }}
