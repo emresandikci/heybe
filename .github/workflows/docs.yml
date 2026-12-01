@@ -36,7 +36,7 @@ jobs:
 
       - run: pnpm --filter @heybejs/docs build
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: apps/docs/doc_build
 
