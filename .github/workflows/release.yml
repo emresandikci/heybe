@@ -35,7 +35,7 @@ jobs:
     outputs:
       version: ${{ steps.published.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -94,7 +94,7 @@ jobs:
     env:
       IMAGE: ghcr.io/emresandikci/heybe
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: "@heybejs/core@${{ needs.release.outputs.version }}"
 
@@ -193,7 +193,7 @@ jobs:
             name: windows_amd64
             binary: heybe.exe
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: "@heybejs/core@${{ needs.release.outputs.version }}"
 
@@ -283,7 +283,7 @@ jobs:
         run: |
           echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "npm_version must be x.y.z"; exit 1; }
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: "@heybejs/${{ inputs.npm_package }}@${{ inputs.npm_version }}"
 
