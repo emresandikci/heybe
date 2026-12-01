@@ -19,6 +19,9 @@ import type { RequestEvent, Router } from "../router";
 
 const IDLE_TIMEOUT = 5 * 60_000;
 const MAX_TIMEOUT = 30 * 60_000;
+// Frames written but not yet read by the client. A client that stops reading
+// is closed here, before its buffer fills the server's memory.
+const MAX_BUFFERED = 1000;
 
 const encoder = new TextEncoder();
 
@@ -94,6 +97,7 @@ async function realtimeConnect(e: RequestEvent): Promise<void> {
           } catch {
             return;
           }
+          if ((controller.desiredSize ?? 0) < -MAX_BUFFERED) return;
           timers.clearTimeout(idleTimer);
           idleTimer = timers.setTimeout(close, ce.idleTimeout);
         }
