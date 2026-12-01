@@ -79,10 +79,33 @@ else
 fi
 [ -n "$expected" ] && [ "$expected" = "$actual" ] || fail "checksum mismatch for $archive"
 
+unit=/etc/systemd/system/heybe.service
+data_dir="$install_dir/hb_data"
+updating=0
+if [ "$server" = 1 ] && [ -f "$unit" ]; then updating=1; fi
+backup_dir=""
+
 unzip -q "$tmp/$archive" -d "$tmp/out"
 mkdir -p "$install_dir"
-mv "$tmp/out/heybe" "$install_dir/heybe"
-chmod +x "$install_dir/heybe"
+
+if [ "$updating" = 1 ]; then
+  # Stop first so the database files are copied in a consistent state.
+  systemctl stop heybe || true
+  backup_dir="$install_dir/backups-pre-update/$(date +%Y%m%d-%H%M%S)"
+  mkdir -p "$backup_dir"
+  chmod 700 "$install_dir/backups-pre-update" "$backup_dir"
+  for f in "$data_dir"/*.db*; do
+    if [ -e "$f" ]; then cp -p "$f" "$backup_dir/"; fi
+  done
+  echo "Backed up the databases to $backup_dir"
+  if [ -f "$install_dir/heybe" ]; then cp -p "$install_dir/heybe" "$install_dir/heybe.prev"; fi
+fi
+
+mv "$tmp/out/heybe" "$install_dir/heybe.new"
+chmod 755 "$install_dir/heybe.new"
+# The service user must not be able to overwrite its own binary.
+if [ "$server" = 1 ]; then chown root:root "$install_dir/heybe.new"; fi
+mv -f "$install_dir/heybe.new" "$install_dir/heybe"
 
 echo "Installed $install_dir/heybe"
 
@@ -93,11 +116,6 @@ if [ "$server" = 0 ]; then
   esac
   exit 0
 fi
-
-unit=/etc/systemd/system/heybe.service
-data_dir="$install_dir/hb_data"
-updating=0
-[ -f "$unit" ] && updating=1
 
 # Prompts read from the terminal, because stdin is the script itself under `curl | sh`.
 prompt_input() {
@@ -124,6 +142,19 @@ ask_secret() {
   echo
 }
 
+# Lines for the [Service] section. The install dir stays writable because Heybe writes hb_data,
+# hb_migrations (automigrate) and hb_hooks there, but the binary in it is owned by root.
+hardening() {
+  cat <<EOF
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=$install_dir
+ProtectHome=true
+PrivateTmp=true
+LimitNOFILE=65536
+EOF
+}
+
 write_unit() {
   if [ -n "$domain" ]; then
     exec_start="$install_dir/heybe serve $domain --dir $data_dir --origins https://$domain"
@@ -142,6 +173,7 @@ User=heybe
 WorkingDirectory=$install_dir
 ExecStart=$exec_start
 Restart=always
+$(hardening)
 $capability
 
 [Install]
@@ -152,18 +184,59 @@ EOF
 id heybe >/dev/null 2>&1 ||
   useradd --system --home-dir "$install_dir" --shell "$(command -v nologin || echo /usr/sbin/nologin)" heybe
 mkdir -p "$data_dir" "$install_dir/hb_hooks" "$install_dir/hb_migrations"
-chown -R heybe: "$install_dir"
+chown root: "$install_dir"
+chmod 755 "$install_dir"
+chown -R heybe: "$data_dir" "$install_dir/hb_hooks" "$install_dir/hb_migrations"
+
+# Polls /api/health on the address the unit listens on, for up to 30 seconds.
+wait_healthy() {
+  exec_line="$(grep '^ExecStart=' "$unit")"
+  case "$exec_line" in
+    *" --http "*)
+      addr="$(echo "$exec_line" | sed 's/.* --http \([^ ]*\).*/\1/; s/^0\.0\.0\.0:/127.0.0.1:/')"
+      health_cmd="curl -fsS -m 3 http://$addr/api/health"
+      ;;
+    *)
+      host="$(echo "$exec_line" | sed 's/.* serve \([^ ]*\).*/\1/')"
+      # Any answer on port 80 (the HTTPS redirect) counts: the certificate may not be issued yet.
+      health_cmd="curl -s -m 3 -o /dev/null -H Host:$host http://127.0.0.1/api/health"
+      ;;
+  esac
+  n=0
+  while [ "$n" -lt 15 ]; do
+    $health_cmd >/dev/null 2>&1 && return 0
+    n=$((n + 1))
+    sleep 2
+  done
+  return 1
+}
 
 if [ "$updating" = 1 ]; then
   # Keep the unit unless the domain was changed on purpose.
   if [ -n "${HEYBE_DOMAIN+x}" ]; then
     domain="$HEYBE_DOMAIN"
     write_unit
-    systemctl daemon-reload
+  elif ! grep -q '^NoNewPrivileges=' "$unit"; then
+    # Units written by older versions of this script get the hardening added.
+    hardening >"$tmp/hardening"
+    awk -v f="$tmp/hardening" '{ print } /^Restart=/ { while ((getline l < f) > 0) print l; close(f) }' "$unit" >"$tmp/unit"
+    cat "$tmp/unit" >"$unit"
   fi
-  systemctl restart heybe
-  echo "Updated Heybe to $version and restarted the service."
-  exit 0
+  systemctl daemon-reload
+  systemctl start heybe
+  if wait_healthy; then
+    echo "Updated Heybe to $version and restarted the service."
+    echo "Previous binary: $install_dir/heybe.prev, database backup: $backup_dir"
+    exit 0
+  fi
+  echo "error: Heybe $version did not become healthy within 30 seconds (check: journalctl -u heybe -n 50)." >&2
+  echo "To roll back:" >&2
+  echo "  systemctl stop heybe" >&2
+  echo "  mv -f $install_dir/heybe.prev $install_dir/heybe" >&2
+  echo "  rm -f $data_dir/*.db*" >&2
+  echo "  cp -p $backup_dir/* $data_dir/ && chown heybe: $data_dir/*" >&2
+  echo "  systemctl start heybe" >&2
+  exit 1
 fi
 
 domain="${HEYBE_DOMAIN:-}"
