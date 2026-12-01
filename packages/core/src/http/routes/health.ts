@@ -6,6 +6,15 @@ const PROXY_HEADERS = ["CF-Connecting-IP", "Fly-Client-IP", "X-Forwarded-For"];
 // PB apis/health.go
 export function registerHealthRoutes(router: Router): void {
   router.route("GET", "/api/health", (e) => {
+    try {
+      e.app.db.get("SELECT 1");
+    } catch {
+      return e.json(503, {
+        message: "Database is not available.",
+        code: 503,
+        data: {},
+      });
+    }
     let data: Record<string, unknown> = {};
     if (e.hasSuperuserAuth()) {
       const headers = [
