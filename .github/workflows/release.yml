@@ -20,16 +20,18 @@ on:
         required: false
 
 permissions:
-  contents: write
-  issues: write
-  pull-requests: write
-  # npm trusted publishing (OIDC), no npm token
-  id-token: write
+  contents: read
 
 jobs:
   release:
     if: ${{ !inputs.npm_package }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      # npm trusted publishing (OIDC), no npm token
+      id-token: write
     outputs:
       version: ${{ steps.published.outputs.version }}
     steps:

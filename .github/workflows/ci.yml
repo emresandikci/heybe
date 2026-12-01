@@ -39,3 +39,32 @@ jobs:
       # a hanging test stops here and the log is still uploaded
       - run: pnpm test
         timeout-minutes: 10
+
+  # separate job so the unit tests stay fast; runs both servers over HTTP
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: "pnpm"
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      - run: pnpm install --frozen-lockfile
+
+      # the harness downloads this binary on a miss; the key follows its pinned version
+      - uses: actions/cache@v4
+        with:
+          path: .cache/pocketbase
+          key: pocketbase-${{ runner.os }}-${{ hashFiles('packages/core/contract/harness.ts') }}
+
+      - run: pnpm test:contract
+        timeout-minutes: 20

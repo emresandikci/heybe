@@ -27,7 +27,9 @@ It installs the binary into `/opt/heybe`, creates the `heybe` user and the `hb_d
 
 For a run without a terminal, set `HEYBE_DOMAIN`, `HEYBE_SUPERUSER_EMAIL` and `HEYBE_SUPERUSER_PASSWORD`. Set `HEYBE_VERSION` to pin a version. If `/opt/heybe/hb_data` already holds a database, the superuser step is skipped.
 
-Run the same command again to update: it replaces the binary, keeps your data and the service file, and restarts Heybe. The service file is rewritten only when you set `HEYBE_DOMAIN` (an empty value switches back to `127.0.0.1:8090`). Back up first (see [Backups](#backups)).
+The service is hardened: `NoNewPrivileges`, `ProtectSystem=strict` (only `/opt/heybe` is writable), `ProtectHome`, `PrivateTmp` and `LimitNOFILE=65536`, since each realtime connection holds an open socket. The binary is owned by root, so the `heybe` user cannot change it; `hb_data`, `hb_hooks` and `hb_migrations` belong to `heybe`.
+
+Run the same command again to update. It stops the service, copies the database files to `/opt/heybe/backups-pre-update/<time>/`, keeps the old binary as `/opt/heybe/heybe.prev`, installs the new one and starts Heybe. Then it checks `/api/health` for up to 30 seconds. If Heybe does not become healthy, the script prints the rollback steps: stop the service, move `heybe.prev` back to `heybe`, copy the backed-up files into `hb_data`, and start the service. Your data and the service file are kept. The service file is rewritten only when you set `HEYBE_DOMAIN` (an empty value switches back to `127.0.0.1:8090`), except that a service file from an older version of the script gets the hardening lines added. Old copies in `backups-pre-update` are not removed, so delete them when you no longer need them.
 
 The script refuses to run on macOS, without root, or without systemd. The rest of this page describes the same setup step by step.
 
@@ -72,6 +74,12 @@ User=heybe
 WorkingDirectory=/opt/heybe
 ExecStart=/opt/heybe/heybe serve --dir /opt/heybe/hb_data --http 127.0.0.1:8090 --origins https://example.com
 Restart=always
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/heybe
+ProtectHome=true
+PrivateTmp=true
+LimitNOFILE=65536
 
 [Install]
 WantedBy=multi-user.target

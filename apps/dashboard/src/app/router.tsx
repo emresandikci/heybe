@@ -5,6 +5,7 @@ import {
 } from "@tanstack/react-router";
 import { signOutOnUnauthorized } from "../auth/session";
 import { NotFound } from "../layout/NotFound";
+import { RouteError } from "../layout/RouteError";
 import type { AppContext } from "./context";
 import { routeTree } from "./routes";
 
@@ -14,6 +15,7 @@ export function createAppRouter(ctx: AppContext, history?: RouterHistory) {
     context: ctx,
     history: history ?? createHashHistory(),
     defaultNotFoundComponent: NotFound,
+    defaultErrorComponent: RouteError,
   });
   signOutOnUnauthorized(ctx, router);
   return router;

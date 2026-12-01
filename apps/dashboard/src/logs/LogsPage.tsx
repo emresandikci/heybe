@@ -2,6 +2,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { useClient } from "../app/context";
+import { validateLogsSearch, type LogsSearch } from "../app/search";
 import { filterError } from "../app/errors";
 import { formatDate } from "../app/format";
 import { Page } from "../layout/Page";
@@ -16,24 +17,6 @@ import { LogDialog } from "./LogDialog";
 import { LogsChart } from "./LogsChart";
 import { LogsSettingsDialog } from "./LogsSettingsDialog";
 import { LevelBadge } from "./LevelBadge";
-
-export type LogsSearch = {
-  filter?: string;
-  superusers?: boolean;
-  log?: string;
-};
-
-export function validateLogsSearch(
-  search: Record<string, unknown>,
-): LogsSearch {
-  const out: LogsSearch = {};
-  if (typeof search.filter === "string" && search.filter)
-    out.filter = search.filter;
-  if (search.superusers === true || search.superusers === "true")
-    out.superusers = true;
-  if (typeof search.log === "string" && search.log) out.log = search.log;
-  return out;
-}
 
 const EXCLUDE_SUPERUSERS = 'data.auth != "_superusers"';
 

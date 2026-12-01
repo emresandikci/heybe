@@ -1,8 +1,8 @@
-import type { ReactNode } from "react";
 import {
   Outlet,
   createRootRouteWithContext,
   createRoute,
+  lazyRouteComponent,
   redirect,
 } from "@tanstack/react-router";
 import {
@@ -11,34 +11,13 @@ import {
   loginGuard,
   requireSuperuser,
 } from "../auth/session";
-import { InstallerPage, InstallerStartPage } from "../auth/InstallerPage";
-import { LoginPage } from "../auth/LoginPage";
-import { RequestResetPage } from "../auth/RequestResetPage";
-import { ConfirmEmailChangePage } from "../auth/public/ConfirmEmailChangePage";
-import { ConfirmPasswordResetPage } from "../auth/public/ConfirmPasswordResetPage";
-import { ConfirmVerificationPage } from "../auth/public/ConfirmVerificationPage";
-import { OAuth2RedirectPage } from "../auth/public/OAuth2RedirectPage";
-import {
-  CollectionPage,
-  CollectionsIndex,
-  CollectionsLayout,
-} from "../collections/CollectionsLayout";
-import { ExtensionPage } from "../extensions/ExtensionPage";
-import { validateRecordsSearch } from "../records/RecordsPage";
 import { NotFound } from "../layout/NotFound";
 import { Shell } from "../layout/Shell";
-import { ApplicationPage } from "../settings/ApplicationPage";
-import { LogsPage, validateLogsSearch } from "../logs/LogsPage";
-import { SqlPage } from "../settings/SqlPage";
-import { AuthProvidersPage } from "../settings/AuthProvidersPage";
-import { BackupsPage } from "../settings/BackupsPage";
-import { CronsPage } from "../settings/CronsPage";
-import { ExportPage } from "../settings/ExportPage";
-import { ImportPage } from "../settings/ImportPage";
-import { MailPage } from "../settings/MailPage";
-import { StoragePage } from "../settings/StoragePage";
-import { SettingsLayout } from "../settings/SettingsLayout";
+import { validateLogsSearch, validateRecordsSearch } from "./search";
 import type { AppContext } from "./context";
+
+const page = (load: () => Promise<Record<string, unknown>>, name: string) =>
+  lazyRouteComponent(load as never, name);
 
 export const rootRoute = createRootRouteWithContext<AppContext>()({
   component: Outlet,
@@ -57,55 +36,72 @@ export const loginRoute = createRoute({
   validateSearch: (search: Record<string, unknown>): { redirect?: string } =>
     typeof search.redirect === "string" ? { redirect: search.redirect } : {},
   beforeLoad: loginGuard,
-  component: LoginPage,
+  component: page(() => import("../auth/LoginPage"), "LoginPage"),
 });
 
 const requestResetRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/request-password-reset",
   beforeLoad: guestOnly,
-  component: RequestResetPage,
+  component: page(() => import("../auth/RequestResetPage"), "RequestResetPage"),
 });
 
 export const installerStartRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/hbinstall",
   beforeLoad: installerGuard,
-  component: InstallerStartPage,
+  component: page(() => import("../auth/InstallerPage"), "InstallerStartPage"),
 });
 
 export const installerRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/hbinstall/$token",
   beforeLoad: installerGuard,
-  component: InstallerPage,
+  component: page(() => import("../auth/InstallerPage"), "InstallerPage"),
 });
 
 const publicRoutes = [
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/auth/confirm-verification/$token",
-    component: ConfirmVerificationPage,
+    component: page(
+      () => import("../auth/public/ConfirmVerificationPage"),
+      "ConfirmVerificationPage",
+    ),
   }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/auth/confirm-password-reset/$token",
-    component: ConfirmPasswordResetPage,
+    component: page(
+      () => import("../auth/public/ConfirmPasswordResetPage"),
+      "ConfirmPasswordResetPage",
+    ),
   }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/auth/confirm-email-change/$token",
-    component: ConfirmEmailChangePage,
+    component: page(
+      () => import("../auth/public/ConfirmEmailChangePage"),
+      "ConfirmEmailChangePage",
+    ),
   }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/auth/oauth2-redirect-success",
-    component: () => <OAuth2RedirectPage success />,
+    component: lazyRouteComponent(() =>
+      import("../auth/public/OAuth2RedirectPage").then((m) => ({
+        default: () => <m.OAuth2RedirectPage success />,
+      })),
+    ),
   }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/auth/oauth2-redirect-failure",
-    component: () => <OAuth2RedirectPage success={false} />,
+    component: lazyRouteComponent(() =>
+      import("../auth/public/OAuth2RedirectPage").then((m) => ({
+        default: () => <m.OAuth2RedirectPage success={false} />,
+      })),
+    ),
   }),
 ];
 
@@ -120,33 +116,42 @@ const indexRoute = createRoute({
 const collectionsRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: "/collections",
-  component: CollectionsLayout,
+  component: page(
+    () => import("../collections/CollectionsLayout"),
+    "CollectionsLayout",
+  ),
 });
 
 const collectionsIndexRoute = createRoute({
   getParentRoute: () => collectionsRoute,
   path: "/",
-  component: CollectionsIndex,
+  component: page(
+    () => import("../collections/CollectionsLayout"),
+    "CollectionsIndex",
+  ),
 });
 
 const collectionRoute = createRoute({
   getParentRoute: () => collectionsRoute,
   path: "$collectionId",
   validateSearch: validateRecordsSearch,
-  component: CollectionPage,
+  component: page(
+    () => import("../collections/CollectionsLayout"),
+    "CollectionPage",
+  ),
 });
 
 const logsRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: "/logs",
   validateSearch: validateLogsSearch,
-  component: LogsPage,
+  component: page(() => import("../logs/LogsPage"), "LogsPage"),
 });
 
 const extensionRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: "/ext/$",
-  component: ExtensionPage,
+  component: page(() => import("../extensions/ExtensionPage"), "ExtensionPage"),
 });
 
 const notFoundRoute = createRoute({
@@ -158,31 +163,56 @@ const notFoundRoute = createRoute({
 const settingsRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: "/settings",
-  component: SettingsLayout,
+  component: page(() => import("../settings/SettingsLayout"), "SettingsLayout"),
 });
 
 const settingsIndexRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: "/",
-  component: ApplicationPage,
+  component: page(
+    () => import("../settings/ApplicationPage"),
+    "ApplicationPage",
+  ),
 });
 
-const settingsPage = <P extends string>(path: P, component: () => ReactNode) =>
-  createRoute({
-    getParentRoute: () => settingsRoute,
-    path,
-    component,
-  });
+const settingsPage = <P extends string>(
+  path: P,
+  component: ReturnType<typeof page>,
+) => createRoute({ getParentRoute: () => settingsRoute, path, component });
 
 const settingsPages = [
-  settingsPage("mail", MailPage),
-  settingsPage("storage", StoragePage),
-  settingsPage("backups", BackupsPage),
-  settingsPage("crons", CronsPage),
-  settingsPage("export-collections", ExportPage),
-  settingsPage("import-collections", ImportPage),
-  settingsPage("sql", SqlPage),
-  settingsPage("auth-providers", AuthProvidersPage),
+  settingsPage(
+    "mail",
+    page(() => import("../settings/MailPage"), "MailPage"),
+  ),
+  settingsPage(
+    "storage",
+    page(() => import("../settings/StoragePage"), "StoragePage"),
+  ),
+  settingsPage(
+    "backups",
+    page(() => import("../settings/BackupsPage"), "BackupsPage"),
+  ),
+  settingsPage(
+    "crons",
+    page(() => import("../settings/CronsPage"), "CronsPage"),
+  ),
+  settingsPage(
+    "export-collections",
+    page(() => import("../settings/ExportPage"), "ExportPage"),
+  ),
+  settingsPage(
+    "import-collections",
+    page(() => import("../settings/ImportPage"), "ImportPage"),
+  ),
+  settingsPage(
+    "sql",
+    page(() => import("../settings/SqlPage"), "SqlPage"),
+  ),
+  settingsPage(
+    "auth-providers",
+    page(() => import("../settings/AuthProvidersPage"), "AuthProvidersPage"),
+  ),
 ];
 
 export const routeTree = rootRoute.addChildren([

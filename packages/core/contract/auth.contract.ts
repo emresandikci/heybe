@@ -145,7 +145,8 @@ describe("tokens", () => {
       const body = JSON.parse(Buffer.from(payload!, "base64url").toString());
       return {
         head: Buffer.from(head!, "base64url").toString(),
-        keys: Object.keys(body),
+        // sid ties a token to a Heybe-only session row
+        keys: Object.keys(body).filter((k) => k !== "sid"),
         ttl: body.exp - Math.floor(Date.now() / 1000),
         body: { ...body, exp: 0, id: 0 },
       };

@@ -62,8 +62,9 @@ function fifoLock(): Lock {
 
 function openSqlite(path: string, busyTimeoutMs: number): Database {
   const sqlite = new Database(path, { create: true, strict: true });
-  sqlite.run("PRAGMA journal_mode = WAL");
+  // first, so the journal mode switch below waits on a lock too instead of failing at once
   sqlite.run(`PRAGMA busy_timeout = ${busyTimeoutMs}`);
+  sqlite.run("PRAGMA journal_mode = WAL");
   sqlite.run("PRAGMA foreign_keys = ON");
   sqlite.run("PRAGMA synchronous = NORMAL");
   // macOS system SQLite defaults to legacy mode, where renames skip views and dropping a column a view reads is allowed

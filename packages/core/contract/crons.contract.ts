@@ -77,7 +77,9 @@ describe("crons api", () => {
       const res = await fetch(`${t.url}/api/crons`, {
         headers: { authorization: t.superToken },
       });
-      const jobs = (await res.json()) as { id: string; expression: string }[];
+      const jobs = (
+        (await res.json()) as { id: string; expression: string }[]
+      ).filter((j) => j.id !== "__hbSessionsCleanup__");
       expect(jobs.map((j) => j.id)).toEqual(
         [
           "alpha",

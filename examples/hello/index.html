@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Heybe hello</title>
+<h1>Messages</h1>
+<form id="form">
+  <input id="text" placeholder="Say something" maxlength="200" required />
+  <button>Send</button>
+</form>
+<ul id="list"></ul>
+
+<script type="module">
+  import { createClient } from "https://cdn.jsdelivr.net/npm/@heybejs/client/+esm";
+
+  const messages = createClient(location.origin).records("messages");
+  const list = document.getElementById("list");
+
+  const show = (record) => {
+    const li = document.createElement("li");
+    li.textContent = record.text;
+    list.prepend(li);
+  };
+
+  const page = await messages.findMany({
+    perPage: 50,
+    orderBy: { created: "asc" },
+  });
+  page.items.forEach(show);
+
+  await messages.subscribe("*", ({ action, record }) => {
+    if (action === "create") show(record);
+  });
+
+  document.getElementById("form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const input = document.getElementById("text");
+    await messages.create({ text: input.value });
+    input.value = "";
+  });
+</script>

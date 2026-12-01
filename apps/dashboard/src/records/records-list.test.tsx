@@ -5,7 +5,7 @@ import { completionLabels, serveCollections } from "../test/editor";
 import { collectionsFixture } from "../test/fixtures";
 import { renderApp } from "../test/render";
 import { setCode, codeValue } from "../test/editor";
-import { validateRecordsSearch } from "./RecordsPage";
+import { validateRecordsSearch } from "../app/search";
 
 const applyFilter = async (
   user: { keyboard: (keys: string) => Promise<void> },
@@ -381,7 +381,7 @@ test("a failing filter replaces the table with an error state", async () => {
   await screen.findByText("Post a");
   fail = true;
   await applyFilter(user, "x");
-  await screen.findByText("Could not load records");
+  await screen.findByRole("button", { name: "Retry" });
   expect(screen.queryByText("Post a")).toBeNull();
 });
 

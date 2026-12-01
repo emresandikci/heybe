@@ -62,8 +62,7 @@ function canonical(node: Node): string {
 }
 
 function normalized(html: string) {
-  const box = document.createElement("div");
-  box.innerHTML = html;
+  const box = new DOMParser().parseFromString(html, "text/html").body;
   return [...box.childNodes]
     .map(canonical)
     .join("")

@@ -12,14 +12,25 @@ import "./styles.css";
 
 initTheme();
 
+const root = createRoot(document.getElementById("root")!);
+root.render(
+  <p role="status" className="p-6 text-sm text-muted">
+    Loading...
+  </p>,
+);
+
 const client = createDashboardClient();
-if (isSuperuserSession(client)) await refreshSession(client);
 const extensions = createExtensionRegistry();
-await loadExtensions(extensions, client);
+try {
+  if (isSuperuserSession(client)) await refreshSession(client);
+} catch {
+  // keep the stored session: the route guards decide what to show
+}
+await loadExtensions(extensions, client).catch(() => undefined);
 const queryClient = createQueryClient();
 const router = createAppRouter({ client, queryClient, extensions });
 
-createRoot(document.getElementById("root")!).render(
+root.render(
   <StrictMode>
     <Providers
       client={client}

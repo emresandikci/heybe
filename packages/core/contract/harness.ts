@@ -1,3 +1,4 @@
+import { Database } from "bun:sqlite";
 import { expect } from "bun:test";
 import { existsSync } from "node:fs";
 import { chmod, mkdir, mkdtemp, rm } from "node:fs/promises";
@@ -145,6 +146,15 @@ async function startOne(
       dir,
       ...extraFlags(dir),
     ]);
+  // PocketBase ships with rate limiting off, Heybe on: match it so the suites don't hit 429s.
+  if (name === "heybe") {
+    const db = new Database(join(dir, "data.db"));
+    db.run(
+      "INSERT OR IGNORE INTO _params (key, value) VALUES ('settings', ?)",
+      [JSON.stringify({ rateLimits: { enabled: false } })],
+    );
+    db.close();
+  }
   const proc = Bun.spawn(
     [
       ...command,
@@ -268,6 +278,36 @@ export const ownBody = (t: Target, json: string) =>
     ? json.replaceAll('"_pb_users_auth_"', '"_hb_users_auth_"')
     : json;
 
+// Heybe-only system records: the _hbSessions collection and its cleanup cron.
+// Dropped from Heybe bodies before comparing so they don't shift the <id:n> numbering or the totals.
+export function dropHeybeOnly(
+  target: Target["name"],
+  url: string,
+  body: unknown,
+) {
+  if (target !== "heybe") return body;
+  const isOnly = (v: unknown) =>
+    v !== null &&
+    typeof v === "object" &&
+    ((v as { name?: unknown }).name === "_hbSessions" ||
+      (v as { id?: unknown }).id === "__hbSessionsCleanup__");
+  const strip = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v.filter((x) => !isOnly(x)).map(strip);
+    if (v === null || typeof v !== "object") return v;
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, strip(x)]));
+  };
+  const out = strip(body) as { items?: unknown[]; totalItems?: number };
+  const u = new URL(url, "http://localhost");
+  if (u.pathname === "/api/collections" && out.totalItems! > 0) {
+    // totals count rows the page may not hold: without a filter the extra row is always counted
+    const removed = u.searchParams.has("filter")
+      ? (body as { items: unknown[] }).items.length - out.items!.length
+      : 1;
+    out.totalItems! -= removed;
+  }
+  return out;
+}
+
 const HB_PREFIX = /hbc_|_hb_|__hb/g;
 
 export function normalize(
@@ -327,7 +367,7 @@ async function snapshot(
   return {
     status: res.status,
     headers,
-    body: normalize(target.name, body),
+    body: normalize(target.name, dropHeybeOnly(target.name, res.url, body)),
   };
 }
 
