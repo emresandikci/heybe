@@ -6,6 +6,8 @@ docker run -d -p 8090:8090 -v hb_data:/heybe/hb_data ghcr.io/emresandikci/heybe
 
 Images are published for `linux/amd64` and `linux/arm64` and tagged `latest`, `x`, `x.y` and `x.y.z`. Pin an exact `x.y.z` tag in production.
 
+The image has a health check that calls `GET /api/health` on port 8090 every 30 seconds. The endpoint runs a query against the database, so a broken database marks the container unhealthy. If you change the port with `--http`, override the check with `--health-cmd`.
+
 ## Paths
 
 | Path                   | Contents                       |
