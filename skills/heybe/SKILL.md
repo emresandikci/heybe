@@ -74,6 +74,7 @@ export default (app) => app.register(PostHooks, HelloRoute);
 - `RecordHooks` method names drop `Record`: `onValidate`, `onCreate`, `onAfterCreateSuccess`, `onUpdate`, `onDelete`, `onEnrich`, `onListRequest`, and so on. `priority` orders handlers.
 - Router: `get`, `post`, `put`, `patch`, `delete`, `head`, `options`, `any`, `group`, `use`. Path params are `{name}`, read from `e.params`.
 - Guards: `requireAuth(...collections)`, `requireSuperuserAuth()`, `requireSuperuserOrOwnerAuth()` from `@heybejs/core`.
+- Built-in middleware (CORS, activity logger, rate limit, body limit and more) has ID constants such as `CORS_ID` and `RATE_LIMIT_ID`. Remove one with `e.router.unbind(ID)` in `app.onServe`, or `route.unbind(ID)` on a route or group, then `use` your own. Table and example in the hooks docs.
 
 ```ts
 export default (app) => {
