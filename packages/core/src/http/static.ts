@@ -161,13 +161,15 @@ export function hasDashboard(app: App): boolean {
 }
 
 function dashboardHeaders(cacheRoot: boolean) {
-  return (e: RequestEvent) => {
+  return async (e: RequestEvent) => {
     const h = e.responseHeaders;
-    if (!e.app.dev && (cacheRoot || e.params.path) && !h.has("cache-control"))
-      h.set("cache-control", CACHE_CONTROL);
     if (!h.has("content-security-policy"))
       h.set("content-security-policy", DASHBOARD_CSP);
-    return e.next();
+    const res = await e.next();
+    // Set only after a successful serve: a thrown 404 must not be cached.
+    if (!e.app.dev && (cacheRoot || e.params.path) && !h.has("cache-control"))
+      h.set("cache-control", CACHE_CONTROL);
+    return res;
   };
 }
 
