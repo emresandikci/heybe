@@ -1,6 +1,6 @@
-# Phase 9 benchmark: Heybe vs PocketBase 0.41.1
+# Benchmark: Heybe vs PocketBase 0.41.1
 
-Same method, machine and scenarios as phases 6 to 8 (`phase-6.md`, `phase-7.md`, `phase-8.md`). Phase 9 moved request log writes to a worker thread, cached collections behind a `_collections` write version, ran the record view rule and fetch in one query, sniffed downloads once, read settings without cloning in the superuser IP check, and added a `created` index plus a load guard to the benchmark seed (commit a188d4b). The benchmark runs the TypeScript sources with Bun, not the compiled binary. Nothing was tuned for this run and nothing was rerun.
+Earlier rounds are in the git history. This round moved request log writes to a worker thread, cached collections behind a `_collections` write version, ran the record view rule and fetch in one query, sniffed downloads once, read settings without cloning in the superuser IP check, and added a `created` index plus a load guard to the benchmark seed (commit a188d4b). The benchmark runs the TypeScript sources with Bun, not the compiled binary. Nothing was tuned for this run and nothing was rerun.
 
 ## Setup
 
@@ -87,7 +87,3 @@ Ratio Heybe/PB (rps, rounds 1 and 2):
 | create + rate limit      | 0.51, 0.45 | 0.69, 0.86 |
 
 View one, download and create moved from 15 to 54 percent of PocketBase's throughput to 73 to 110 percent, which matches the phase 9 work on the request log writes, the view query and the download path. Phase 8's round 1 ran under heavy external load, so its round 2 is the fairer baseline (view one 0.49 to about 1.0, create 0.34 to 0.79, download 0.54 to 0.74). List sorted dropped from 1.14 to 0.92 because the new `created` index made the query cheap for both servers and fixed request overhead now weighs more. The relation filter (author.email) is the one list scenario where PocketBase leads in round 2.
-
-## Changed files
-
-- `docs/benchmarks/phase-9.md`
