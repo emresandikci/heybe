@@ -129,12 +129,21 @@ const unsubscribe = await heybe
 await heybe.records("posts").subscribe("RECORD_ID", (e) => {});
 
 await unsubscribe();
+
+// listen returns the unsubscribe function at once: use it in effects
+const stop = heybe
+  .records("posts")
+  .listen("*", ({ action, record }) => {}, { onError: (err) => {} });
+stop();
+
 await heybe.records("posts").unsubscribe("RECORD_ID");
 await heybe.records("posts").unsubscribe(); // every topic of the collection
 
 await heybe.realtime.subscribe("HB_CONNECT", ({ clientId }) => {});
 heybe.realtime.onDisconnect = (activeTopics) => {};
 ```
+
+`listen` takes the same arguments as `subscribe` plus `onError`, and returns the unsubscribe function directly instead of a promise, so `return heybe.records("posts").listen(...)` works as a React `useEffect` cleanup. A failed first connection or subscription goes to `onError` once (without it, `console.error` is used) and drops the listener. Calling the returned function twice is safe, and no handler runs after it.
 
 Realtime reads the SSE stream with `fetch`, so it works in browsers, Bun and Node without `EventSource`. The first subscription opens the connection and the last unsubscribe closes it. A lost connection reconnects after 200, 300, 500, 1000, 1200, 1500, then every 2000 ms, and every topic is subscribed again. When the auth record changes (a login as another record or `clear()`), an open connection reconnects so events follow the new auth. A new token for the same record (a refresh) keeps the connection and sends the subscriptions again.
 

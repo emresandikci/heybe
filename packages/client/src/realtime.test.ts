@@ -502,4 +502,52 @@ describe("realtime", () => {
     await posts.unsubscribe();
     expect(t.client.realtime.isConnected).toBe(false);
   });
+
+  test("listen stopped before HB_CONNECT never posts the topic and closes the stream", async () => {
+    const t = setup();
+    const stop = t.client.realtime.listen("a", () => {});
+    await t.env.advance(0);
+    stop();
+    await t.connect("c1");
+    expect(
+      t.posts().filter((p) => String(p.body).includes('"a"')),
+    ).toHaveLength(0);
+    expect(t.stream().cancelled).toBe(true);
+    expect(t.client.realtime.isConnected).toBe(false);
+  });
+
+  test("listen stop after established removes the topic, silences the handler and is idempotent", async () => {
+    const t = setup();
+    const got: unknown[] = [];
+    const stop = t.client.realtime.listen("a", (e) => got.push(e));
+    void t.client.realtime.subscribe("b", () => {});
+    await t.env.advance(0);
+    await t.connect("c1");
+    expect(t.lastPost().subscriptions).toEqual(["a", "b"]);
+    await t.emit("a", '{"n":1}');
+    stop();
+    await t.env.advance(0);
+    expect(t.lastPost().subscriptions).toEqual(["b"]);
+    await t.emit("a", '{"n":2}');
+    expect(got).toEqual([{ n: 1 }]);
+    const count = t.posts().length;
+    stop();
+    await t.env.advance(0);
+    expect(t.posts()).toHaveLength(count);
+  });
+
+  test("listen with a failed first connect calls onError once and leaves no dead key", async () => {
+    const t = setup();
+    const errors: unknown[] = [];
+    t.client.realtime.listen("dead", () => {}, {
+      onError: (err) => errors.push(err),
+    });
+    await t.env.advance(15000);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toBeInstanceOf(HeybeError);
+    void t.client.realtime.subscribe("live", () => {});
+    await t.env.advance(0);
+    await t.connect("c2");
+    expect(t.lastPost().subscriptions).toEqual(["live"]);
+  });
 });

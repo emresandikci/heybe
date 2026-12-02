@@ -14,6 +14,13 @@ const unsubscribe = await heybe
 await heybe.records("posts").subscribe("RECORD_ID", (e) => {});
 
 await unsubscribe();
+
+// listen returns the unsubscribe function at once
+const stop = heybe
+  .records("posts")
+  .listen("*", ({ action, record }) => {}, { onError: (err) => {} });
+stop();
+
 await heybe.records("posts").unsubscribe("RECORD_ID");
 await heybe.records("posts").unsubscribe(); // every topic of the collection
 ```
@@ -21,6 +28,8 @@ await heybe.records("posts").unsubscribe(); // every topic of the collection
 - `"*"` subscribes to the whole collection, a record id to one record.
 - `action` is `create`, `update` or `delete`.
 - `where` and `expand` apply per subscription.
+- `listen` takes the same arguments as `subscribe` and returns the unsubscribe function directly instead of a promise. Use it in effects: `useEffect(() => heybe.records("posts").listen("*", fn), [])`. It is safe to stop before the connection is up or to stop twice, and no handler runs after stopping.
+- If the first connection or the subscription fails, `listen` calls `onError` once and drops the listener; without `onError` it logs with `console.error`. It does not retry a failed first connect, so call `listen` again.
 - A client only receives events for records its auth may read under the collection's rules (see [Collections and rules](/collections-and-rules)).
 - When an update makes a record unreadable for a subscriber (a comment set to hidden, a record leaving the subscription's `where`), that subscriber gets a `delete` with the old record, so it can drop the record from its screen. PocketBase sends nothing here. Only the updated record is checked: records whose visibility depends on another record that changed (for example comments whose rule reads `post.author`) get no event when that other record changes.
 

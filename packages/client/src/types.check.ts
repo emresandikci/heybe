@@ -79,3 +79,15 @@ heybe.logs.findMany({ where: { nope: 1 } });
 posts.findMany({ filter: "x", sort: "-created" });
 // @ts-expect-error unknown top-level key
 posts.findMany({ nope: 1 });
+
+const stop: () => void = posts.listen(
+  "*",
+  (e) => {
+    const name: string | undefined = e.record.expand?.author?.name;
+    return name;
+  },
+  { expand: { author: true }, onError: (err) => err },
+);
+// @ts-expect-error excess expand key
+posts.listen("*", () => {}, { expand: { title: true } });
+export { stop };

@@ -34,7 +34,7 @@ function PostPage() {
   // A reader who loses access (the post went back to draft or was deleted) gets a delete event.
   useEffect(() => {
     if (!postId) return;
-    const unsubscribe = heybe.records("posts").subscribe(
+    return heybe.records("posts").listen(
       postId,
       ({ action, record }) => {
         setUnpublished(action === "delete");
@@ -43,9 +43,6 @@ function PostPage() {
       },
       { expand: { author: true, category: true } },
     );
-    return () => {
-      unsubscribe.then((off) => off());
-    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [postId]);
 
@@ -147,7 +144,7 @@ function Comments({ postId }: { postId: string }) {
     );
 
   useEffect(() => {
-    const unsubscribe = heybe.records("comments").subscribe(
+    return heybe.records("comments").listen(
       "*",
       ({ action, record }) => {
         if (action === "delete")
@@ -163,9 +160,6 @@ function Comments({ postId }: { postId: string }) {
       },
       { where: { post: postId }, expand: { author: true } },
     );
-    return () => {
-      unsubscribe.then((off) => off());
-    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [postId]);
 

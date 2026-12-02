@@ -135,7 +135,7 @@ const results = await batch.send(); // [{ status, body }, ...]
 
 A batch is one multipart request to `POST /api/batch`. Batch is off by default and must be enabled in the settings, which also set the maximum number of requests (50 by default). Each request is checked against its collection's rules, and all writes run in one transaction.
 
-Realtime and files are covered in [Realtime](/realtime) and [Files](/files).
+Realtime (including `listen`, a synchronous unsubscribe for effects) and files are covered in [Realtime](/realtime) and [Files](/files).
 
 ## Superuser services
 

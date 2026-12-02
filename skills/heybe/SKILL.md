@@ -151,6 +151,12 @@ const unsubscribe = await posts.subscribe("*", ({ action, record }) => {}, {
 });
 await unsubscribe();
 
+// listen returns the unsubscribe function at once: use it in effects
+const stop = posts.listen("*", ({ action, record }) => {}, {
+  onError: (err) => {},
+});
+stop();
+
 await heybe.realtime.subscribe("HB_CONNECT", ({ clientId }) => {});
 ```
 
