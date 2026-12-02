@@ -117,6 +117,12 @@ describe.each(["dir", "map"] as const)("dashboard from a %s", (kind) => {
     expect(dev.headers.get("cache-control")).toBeNull();
   });
 
+  test("a missing asset is a 404 without the cache header", async () => {
+    const res = await get(`${await start()}/_/assets/missing.js`);
+    expect(res.status).toBe(404);
+    expect(res.headers.get("cache-control")).toBeNull();
+  });
+
   test("serves gzip when accepted and plain otherwise", async () => {
     const url = `${await start()}/_/assets/app.js`;
     const raw = (encoding: string) =>
