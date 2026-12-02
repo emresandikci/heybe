@@ -19,6 +19,12 @@ export interface Realtime {
     fn: (data: any) => void,
     opts?: TopicOptions,
   ): Promise<() => Promise<void>>;
+  /** Like subscribe, but returns the unsubscribe function at once. Connection failures go to onError. */
+  listen(
+    topic: string,
+    fn: (data: any) => void,
+    opts?: TopicOptions & { onError?: (err: unknown) => void },
+  ): () => void;
   unsubscribe(topic?: string): Promise<void>;
   unsubscribeByPrefix(prefix: string): Promise<void>;
 }
@@ -243,6 +249,23 @@ export function createRealtime(deps: RealtimeDeps): Realtime {
     }
   }
 
+  function add(topic: string, fn: Listener, opts?: TopicOptions) {
+    if (!topic) throw new Error("topic must be set.");
+    let key = topic;
+    if (opts)
+      key +=
+        (topic.includes("?") ? "&" : "?") +
+        "options=" +
+        encodeURIComponent(
+          JSON.stringify({ query: opts.query, headers: opts.headers }),
+        );
+    const listener: Listener = (data) => fn(data);
+    const list = subs.get(key) ?? [];
+    list.push(listener);
+    subs.set(key, list);
+    return { listener, list };
+  }
+
   deps.authStore.onChange((t, record) => {
     if (t === token) return;
     const sameAuth = identity(t, record) === authId;
@@ -262,25 +285,40 @@ export function createRealtime(deps: RealtimeDeps): Realtime {
       return !!stream && !!clientId && !pendingConnects.length;
     },
     async subscribe(topic, fn, opts) {
-      if (!topic) throw new Error("topic must be set.");
-      let key = topic;
-      if (opts)
-        key +=
-          (topic.includes("?") ? "&" : "?") +
-          "options=" +
-          encodeURIComponent(
-            JSON.stringify({ query: opts.query, headers: opts.headers }),
-          );
-      const listener: Listener = (data) => fn(data);
-      const list = subs.get(key) ?? [];
-      list.push(listener);
-      subs.set(key, list);
+      const { listener, list } = add(topic, fn, opts);
       if (!realtime.isConnected) await connect();
       else if (list.length === 1) await submit();
       return () => {
         remove(byTopic(topic), listener);
         return submit();
       };
+    },
+    listen(topic, fn, opts) {
+      let off = false;
+      const { onError, ...topicOpts } = opts ?? {};
+      const { listener, list } = add(
+        topic,
+        (d) => off || fn(d),
+        topicOpts.query || topicOpts.headers ? topicOpts : undefined,
+      );
+      const stop = () => {
+        if (off) return;
+        off = true;
+        remove(byTopic(topic), listener);
+        submit().catch(() => {});
+      };
+      const started = !realtime.isConnected
+        ? connect()
+        : list.length === 1
+          ? submit()
+          : Promise.resolve();
+      started.catch((err) => {
+        if (off) return;
+        stop();
+        if (onError) onError(err);
+        else console.error("heybe listen failed", err);
+      });
+      return stop;
     },
     async unsubscribe(topic) {
       remove(topic ? byTopic(topic) : [...subs.keys()]);

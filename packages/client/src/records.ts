@@ -94,6 +94,19 @@ export interface RecordsClient<T> {
       headers?: Record<string, string>;
     },
   ): Promise<() => Promise<void>>;
+  listen<E extends Expand<T> | undefined = undefined>(
+    topic: "*" | (string & {}),
+    fn: (e: {
+      action: "create" | "update" | "delete";
+      record: Rec<T, E>;
+    }) => void,
+    args?: {
+      where?: Where<T>;
+      expand?: E & NoExtraExpand<T, E>;
+      headers?: Record<string, string>;
+      onError?: (err: unknown) => void;
+    },
+  ): () => void;
   unsubscribe(topic?: string): Promise<void>;
 }
 
@@ -121,6 +134,21 @@ function listQuery(args: Args | undefined, single: boolean) {
 
 const notFound = (message: string, data = {}) =>
   new HeybeError({ status: 404, response: { code: 404, message, data } });
+
+function topicOptions(args?: {
+  where?: unknown;
+  expand?: unknown;
+  headers?: Record<string, string>;
+}) {
+  const query = compact({
+    filter: args?.where ? toFilter(toAst(args.where as Where<unknown>)) : "",
+    expand: toExpand(args?.expand as Expand<unknown>),
+  });
+  const hasQuery = Object.keys(query).length > 0;
+  return hasQuery || args?.headers
+    ? { query: hasQuery ? query : undefined, headers: args?.headers }
+    : undefined;
+}
 
 export function createRecords<T>(
   client: Pick<HeybeClient, "send" | "authStore" | "realtime">,
@@ -198,16 +226,17 @@ export function createRecords<T>(
       if (isAuthRecord(id)) client.authStore.clear();
     },
     subscribe(topic, fn, args) {
-      const query = compact({
-        filter: args?.where ? toFilter(toAst(args.where)) : "",
-        expand: toExpand(args?.expand as Expand<unknown>),
+      return client.realtime.subscribe(
+        `${collection}/${topic}`,
+        fn,
+        topicOptions(args),
+      );
+    },
+    listen(topic, fn, args) {
+      return client.realtime.listen(`${collection}/${topic}`, fn, {
+        ...topicOptions(args),
+        onError: args?.onError,
       });
-      const hasQuery = Object.keys(query).length > 0;
-      const opts =
-        hasQuery || args?.headers
-          ? { query: hasQuery ? query : undefined, headers: args?.headers }
-          : undefined;
-      return client.realtime.subscribe(`${collection}/${topic}`, fn, opts);
     },
     unsubscribe(topic) {
       return topic
