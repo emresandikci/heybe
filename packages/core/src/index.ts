@@ -62,18 +62,25 @@ export { ApiError } from "./http/errors";
 export { FieldError } from "./util";
 export {
   ACTIVITY_LOGGER_ID,
+  ACTIVITY_LOGGER_PRIORITY,
   BODY_LIMIT_ID,
+  BODY_LIMIT_PRIORITY,
   CORS_ID,
+  CORS_PRIORITY,
   LOAD_AUTH_TOKEN_ID,
+  LOAD_AUTH_TOKEN_PRIORITY,
   PANIC_RECOVER_ID,
+  PANIC_RECOVER_PRIORITY,
   REQUIRE_AUTH_ID,
   REQUIRE_GUEST_ONLY_ID,
   REQUIRE_SAME_COLLECTION_CONTEXT_AUTH_ID,
   REQUIRE_SUPERUSER_AUTH_ID,
   REQUIRE_SUPERUSER_OR_OWNER_AUTH_ID,
   SECURITY_HEADERS_ID,
+  SECURITY_HEADERS_PRIORITY,
   SKIP_SUCCESS_ACTIVITY_LOG_ID,
   SUPERUSER_IPS_WHITELIST_ID,
+  SUPERUSER_IPS_WHITELIST_PRIORITY,
   bodyLimit,
   requireAuth,
   requireGuestOnly,
@@ -82,7 +89,7 @@ export {
   requireSuperuserOrOwnerAuth,
   skipSuccessActivityLog,
 } from "./http/middlewares";
-export { RATE_LIMIT_ID } from "./http/rate-limit";
+export { RATE_LIMIT_ID, RATE_LIMIT_PRIORITY } from "./http/rate-limit";
 export type {
   RequestEvent,
   Router,
