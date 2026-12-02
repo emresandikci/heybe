@@ -7,7 +7,6 @@ Heybe is an open source backend in a single binary: database, auth, file storage
 - Hooks, routes, cron jobs and migrations in plain TypeScript or JavaScript. No build step, no decorators.
 - One typed query syntax for the server and the browser, with types generated from your collections.
 - A typed client, `@heybejs/client`, for auth, records, files, realtime and queries.
-- Coming from PocketBase? `heybe import` moves your data over, see [Migrating from PocketBase](#migrating-from-pocketbase).
 
 Documentation: https://emresandikci.github.io/heybe/
 
